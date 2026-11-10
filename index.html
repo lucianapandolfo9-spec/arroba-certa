@@ -6,14 +6,14 @@
      app desenha até a borda; as margens seguras ficam com env(safe-area-*) no CSS. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Certo Agro — Gestão de pecuária de corte: custo da @ e lucro por lote</title>
-<meta name="description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias." />
+<meta name="description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias." />
 <meta name="robots" content="index,follow" />
 <link rel="canonical" href="https://certoagro.com.br/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Certo Agro" />
 <meta property="og:locale" content="pt_BR" />
 <meta property="og:title" content="Certo Agro — Gestão de pecuária de corte: custo da @ e lucro por lote" />
-<meta property="og:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias." />
+<meta property="og:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias." />
 <meta property="og:url" content="https://certoagro.com.br/" />
 <meta property="og:image" content="https://certoagro.com.br/assets/og-image.png" />
 <meta property="og:image:width" content="1200" />
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="Certo Agro — gestão de pecuária de corte" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Certo Agro — Gestão de pecuária de corte: custo da @ e lucro por lote" />
-<meta name="twitter:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias." />
+<meta name="twitter:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias." />
 <meta name="twitter:image" content="https://certoagro.com.br/assets/og-image.png" />
 <meta name="theme-color" content="#112A1E" />
 
@@ -55,7 +55,7 @@
    "applicationCategory": "BusinessApplication",
    "operatingSystem": "Web",
    "inLanguage": "pt-BR",
-   "description": "Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias.",
+   "description": "Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias.",
    "publisher": {
     "@id": "https://certoagro.com.br/#org"
    }
@@ -746,7 +746,7 @@ const CHAVE_CONVITE_EQUIPE = 'ca:convite-equipe:v1';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 // Medicao com consentimento (assets/track.js). Sem faixa aqui: so rastreia quem aceitou na landing (/lp/).
 if(window.CertoTrack) CertoTrack.init();
-const DIAS_TRIAL = 15; // espelho de public.assinatura_em_modo_leitura (banco): 15 dias desde 12/10/2026 (era 7)
+const DIAS_TRIAL = 30; // espelho de public.assinatura_em_modo_leitura (banco): 30 dias desde 10/11/2026 (era 15 desde 12/10/2026 e 7 antes)
 // Chip COMERCIAL do Certo Agro (celular dedicado da empresa). Subiu pro bloco
 // de config em 02/10/2026 porque DUAS telas usam: "Minha conta → falar com a
 // gente" e a tela "sem acesso". Antes a tela sem-acesso tinha o número
@@ -1404,7 +1404,7 @@ function renderAvisoAcesso(estado){
   }
   const dias=estado.diasRestantes;
   const urgente = dias!=null && dias<=2;
-  const prazo = dias==null ? 'Você está no teste grátis de 15 dias.'
+  const prazo = dias==null ? 'Você está no teste grátis de 30 dias.'
     : urgente ? `Seu teste ${dias===0?'acaba hoje':dias===1?'acaba amanhã':'acaba em '+dias+' dias'}.`
     : `Você tem ${dias} ${dias===1?'dia':'dias'} de teste grátis.`;
   // App simples: fora da reta final a faixa é uma linha discreta (o prazo e o
@@ -1832,7 +1832,7 @@ async function renderContaEquipe(){
       ${fazendasAtivas().length
         ? `<p class="mut" style="font-size:14px">Suas fazendas aparecem no botão do topo, junto com as da equipe.</p>
            <button type="button" class="btn sec" style="margin-top:8px;min-height:48px" onclick="trocarFazenda('${esc(fazendasAtivas()[0].id)}')">Abrir a minha fazenda</button>`
-        : `<p class="mut" style="font-size:14px">Você pode cadastrar a sua e acompanhar o seu gado, com 15 dias de teste grátis. Não muda nada na equipe.</p>
+        : `<p class="mut" style="font-size:14px">Você pode cadastrar a sua e acompanhar o seu gado, com 30 dias de teste grátis. Não muda nada na equipe.</p>
            <button type="button" class="btn sec" style="margin-top:8px;min-height:48px" onclick="novaFazendaPropria()">Cadastrar a minha fazenda</button>`}
     </div>
     <div style="height:30px"></div>`;
@@ -2188,8 +2188,8 @@ async function criarFazenda(){
 function renderBoasVindas(){
   const estado=estadoAssinatura(ASSINATURA_ATUAL);
   $('bv-prazo').textContent = estado.fimTexto
-    ? `Você tem 15 dias grátis, até ${estado.fimTexto}.`
-    : 'Você tem 15 dias grátis.';
+    ? `Você tem 30 dias grátis, até ${estado.fimTexto}.`
+    : 'Você tem 30 dias grátis.';
   renderInstalarBoasVindas();
   screen('scr-boasvindas');
 }
