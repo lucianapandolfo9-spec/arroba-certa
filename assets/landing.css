@@ -178,3 +178,10 @@ footer button.link{background:none;border:0;font:inherit;text-decoration:underli
 /* link do Instagram (quem somos e rodape): alvo de toque de 48px, mesmo peso dos outros links */
 .insta{margin-top:14px}
 .insta a{display:inline-flex;align-items:center;min-height:48px;font-weight:700}
+
+/* LP de um botão (10/11/2026, grill 09/11) */
+.topo__entrar{color:var(--creme);font-size:16px;text-decoration:underline}
+.hero__video{margin:28px 0 0;max-width:420px;border-radius:14px;overflow:hidden;background:#000}
+.hero__video video{display:block;width:100%;height:auto;aspect-ratio:9/16}
+.hero__duvida{margin-top:10px;font-size:16px}
+.hero__duvida a{color:inherit;text-decoration:underline}

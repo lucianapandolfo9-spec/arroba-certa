@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Certo Agro: quanto custa a sua arroba? Teste grátis 15 dias</title>
-<meta name="description" content="Calcule o custo da @ produzida, o preço mínimo de venda e a margem do lote. App de gestão de pecuária de corte. Teste grátis por 15 dias.">
+<meta name="description" content="Saiba o custo da @ produzida, o preço mínimo de venda e a margem do lote. App de gestão de pecuária de corte. Teste grátis por 15 dias.">
 <link rel="canonical" href="https://certoagro.com.br/lp/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#112A1E">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Certo Agro">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Certo Agro: quanto custa a sua arroba? Teste grátis 15 dias">
-<meta property="og:description" content="Calcule o custo da @ produzida, o preço mínimo de venda e a margem do lote. App de gestão de pecuária de corte. Teste grátis por 15 dias.">
+<meta property="og:description" content="Saiba o custo da @ produzida, o preço mínimo de venda e a margem do lote. App de gestão de pecuária de corte. Teste grátis por 15 dias.">
 <meta property="og:url" content="https://certoagro.com.br/lp/">
 <meta property="og:image" content="https://certoagro.com.br/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="Certo Agro, gestão de pecuária de corte">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Certo Agro: quanto custa a sua arroba? Teste grátis 15 dias">
-<meta name="twitter:description" content="Calcule o custo da @ produzida, o preço mínimo de venda e a margem do lote. App de gestão de pecuária de corte. Teste grátis por 15 dias.">
+<meta name="twitter:description" content="Saiba o custo da @ produzida, o preço mínimo de venda e a margem do lote. App de gestão de pecuária de corte. Teste grátis por 15 dias.">
 <meta name="twitter:image" content="https://certoagro.com.br/assets/og-image.png">
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="../assets/favicon-96.png">
@@ -76,7 +76,7 @@
       <img src="../assets/logo-simbolo.png" alt="" width="44" height="44">
       <span><span>Certo</span> <span class="agro">Agro</span></span>
     </a>
-    <a class="btn btn--linha" href="/" data-app>Entrar</a>
+    <a class="topo__entrar" href="/" data-app>Já tenho conta</a>
   </div>
 </header>
 
@@ -90,87 +90,19 @@
            C: "Quanto custa a sua arroba? Em 1 minuto você sabe." -->
       <h1 id="hero-titulo">Sua @ custa quanto pra produzir? O frigorífico paga quanto? Você sabe a diferença?</h1>
       <p class="apoio">O Certo Agro faz a conta do seu lote: custo da @, preço mínimo e hora de vender.</p>
+      <!-- VIDEO (grill 09/11): 60 a 90 s, história do fazendeiro + tela do app simples.
+           Fica escondido até o vídeo existir. Para ligar: pôr o arquivo em assets/lp-video.mp4
+           e o poster em assets/lp-video-poster.jpg, e tirar o atributo hidden. -->
+      <figure class="hero__video" hidden>
+        <video controls playsinline preload="none" poster="../assets/lp-video-poster.jpg" aria-label="Vídeo: como o Certo Agro faz a conta do seu lote">
+          <source src="../assets/lp-video.mp4" type="video/mp4">
+        </video>
+      </figure>
       <div class="hero__acoes">
         <a class="btn btn--ouro" href="/" data-app data-teste="hero">Testar grátis por 15 dias</a>
-        <a class="btn btn--linha" href="https://wa.me/5581991923030" data-wa rel="noopener">Falar no WhatsApp</a>
-        <a class="btn btn--linha" href="https://www.instagram.com/cert.oagro/" target="_blank" rel="noopener noreferrer" aria-label="Entrar no Instagram do Certo Agro, @cert.oagro (abre em nova aba)">Entrar no Instagram</a>
       </div>
-      <p class="hero__nota">Sem cartão. Cancela quando quiser.</p><!-- [confirmar] -->
-    </div>
-  </section>
-
-  <!-- 3. CALCULADORA -->
-  <section class="calc" id="calculadora" aria-labelledby="calc-titulo">
-    <div class="wrap">
-      <h2 id="calc-titulo">Quanto custa a sua @? Faça a conta agora.</h2>
-      <p class="lead">Digite 7 números do seu lote. O resultado aparece na hora. Não precisa de conta e nada fica salvo.</p>
-
-      <form class="calc__caixa" id="calc-form" novalidate autocomplete="off">
-        <div class="campos">
-          <div class="campo">
-            <label for="c-pesoEntrada">Peso de entrada (kg)</label>
-            <input id="c-pesoEntrada" name="pesoEntrada" type="text" inputmode="decimal" aria-describedby="e-pesoEntrada">
-            <p class="erro" id="e-pesoEntrada" role="alert"></p>
-          </div>
-          <div class="campo">
-            <label for="c-pesoSaida">Peso atual ou de saída (kg)</label>
-            <input id="c-pesoSaida" name="pesoSaida" type="text" inputmode="decimal" aria-describedby="e-pesoSaida">
-            <p class="erro" id="e-pesoSaida" role="alert"></p>
-          </div>
-          <div class="campo">
-            <label for="c-dias">Dias no pasto ou cocho</label>
-            <input id="c-dias" name="dias" type="text" inputmode="numeric" aria-describedby="e-dias">
-            <p class="erro" id="e-dias" role="alert"></p>
-          </div>
-          <div class="campo">
-            <label for="c-custoDia">Custo por cabeça por dia (R$)<span class="dica">dieta, mão de obra e vacina</span></label>
-            <input id="c-custoDia" name="custoDia" type="text" inputmode="decimal" aria-describedby="e-custoDia">
-            <p class="erro" id="e-custoDia" role="alert"></p>
-          </div>
-          <div class="campo">
-            <label for="c-custoCompra">Custo de compra do magro (R$ por cabeça)</label>
-            <input id="c-custoCompra" name="custoCompra" type="text" inputmode="decimal" aria-describedby="e-custoCompra">
-            <p class="erro" id="e-custoCompra" role="alert"></p>
-          </div>
-          <div class="campo">
-            <label for="c-precoArroba">Preço da @ (R$)<span class="dica">já vem com a cotação do dia, você pode mudar</span></label>
-            <input id="c-precoArroba" name="precoArroba" type="text" inputmode="decimal" aria-describedby="e-precoArroba dica-praca">
-            <p class="dica" id="dica-praca" style="font-size:16px;color:var(--suave);margin-top:6px" hidden></p>
-            <div class="chips" id="chips-praca" role="group" aria-label="Usar a cotação de uma praça" hidden></div>
-            <p class="erro" id="e-precoArroba" role="alert"></p>
-          </div>
-          <div class="campo">
-            <label for="c-rendimento">Rendimento de carcaça<span class="dica">0,53 é o comum. Aceita de 0,40 a 0,60.</span></label>
-            <input id="c-rendimento" name="rendimento" type="text" inputmode="decimal" value="0,53" aria-describedby="e-rendimento">
-            <p class="erro" id="e-rendimento" role="alert"></p>
-          </div>
-        </div>
-        <div class="calc__acao">
-          <button class="btn btn--verde btn--bloco" type="submit">Calcular agora</button>
-        </div>
-
-        <div class="resultado" id="resultado" hidden aria-live="polite" tabindex="-1">
-          <dl>
-            <div class="item"><dt>Ganho por dia</dt><dd id="r-gmd"></dd></div>
-            <div class="item"><dt>Arrobas do boi pronto</dt><dd id="r-arrobas"></dd></div>
-            <div class="item"><dt>Custo da @ produzida</dt><dd id="r-custoArroba"></dd></div>
-            <div class="item"><dt>Custo total por cabeça</dt><dd id="r-custoCabeca"></dd></div>
-            <div class="item"><dt>Preço mínimo da @ para não perder</dt><dd id="r-precoMinimo"></dd></div>
-            <div class="item item--destaque"><dt>Margem por cabeça</dt><dd id="r-margem"></dd></div>
-          </dl>
-          <a class="btn btn--ouro btn--bloco" id="salvar-lote" href="/" data-app>Salvar esse lote no meu app (grátis)</a>
-          <p class="nota">Conta de exemplo com os números que você digitou. Não é promessa de lucro.</p>
-        </div>
-      </form>
-    </div>
-  </section>
-
-  <!-- 4. COTACAO AO VIVO -->
-  <section class="cotacao" id="cotacao" aria-labelledby="cot-titulo">
-    <div class="wrap">
-      <h2 id="cot-titulo">A @ hoje, nas 6 praças</h2>
-      <ul class="cot-lista" id="cot-lista" hidden></ul>
-      <p class="cot-fonte" id="cot-fonte">Cotação em atualização. Use o preço do seu frigorífico na calculadora.</p>
+      <p class="hero__nota">15 dias grátis, sem cartão. Cancela em 2 cliques.</p>
+      <p class="hero__duvida"><a href="https://wa.me/5581991923030" data-wa rel="noopener">Tirar dúvida no WhatsApp</a></p>
     </div>
   </section>
 
@@ -222,37 +154,32 @@
           <p class="ate">até 100 cabeças</p>
           <p class="mes">R$ 99<small>/mês</small></p>
           <p class="ano">R$ 990/ano</p>
-          <a class="btn btn--verde btn--bloco" href="/" data-app data-teste="iniciante">Testar grátis por 15 dias</a>
         </li>
         <li class="plano">
           <h3>Essencial</h3>
           <p class="ate">até 300 cabeças</p>
           <p class="mes">R$ 169,90<small>/mês</small></p>
           <p class="ano">R$ 1.699/ano</p>
-          <a class="btn btn--verde btn--bloco" href="/" data-app data-teste="essencial">Testar grátis por 15 dias</a>
         </li>
         <li class="plano">
           <h3>Profissional</h3>
           <p class="ate">até 700 cabeças</p>
           <p class="mes">R$ 249,90<small>/mês</small></p>
           <p class="ano">R$ 2.499/ano</p>
-          <a class="btn btn--verde btn--bloco" href="/" data-app data-teste="profissional">Testar grátis por 15 dias</a>
         </li>
         <li class="plano">
           <h3>Premium</h3>
           <p class="ate">acima de 700 cabeças</p>
           <p class="mes">R$ 399,90<small>/mês</small></p>
           <p class="ano">R$ 3.999/ano</p>
-          <a class="btn btn--verde btn--bloco" href="/" data-app data-teste="premium">Testar grátis por 15 dias</a>
         </li>
       </ul>
       <p class="preco-nota">Pague 10 meses e use 12.</p>
       <div class="empresarial">
-        <p><strong>Empresarial.</strong> Mais de uma fazenda ou necessidade especial? Valor sob consulta. Chame no WhatsApp (81) 99192-3030.</p>
-        <a class="btn btn--verde" href="https://wa.me/5581991923030" data-wa rel="noopener">Falar no WhatsApp</a>
-        <a class="btn btn--linha" href="https://www.instagram.com/cert.oagro/" target="_blank" rel="noopener noreferrer" aria-label="Entrar no Instagram do Certo Agro, @cert.oagro (abre em nova aba)">Entrar no Instagram</a>
+        <p><strong>Empresarial.</strong> Mais de uma fazenda ou necessidade especial? Valor sob consulta, pelo WhatsApp (81) 99192-3030.</p>
       </div>
-      <p class="todos">Todos começam com 15 dias grátis.</p>
+      <p class="todos">Todos começam com 15 dias grátis. O plano é escolhido depois, pelo tamanho do rebanho.</p>
+      <p style="margin-top:20px"><a class="btn btn--ouro" href="/" data-app data-teste="precos">Testar grátis por 15 dias</a></p>
     </div>
   </section>
 
@@ -310,8 +237,8 @@
       <h2 id="quem-titulo">Gente de verdade, no Brasil.</h2>
       <p>O Certo Agro é feito em Recife (PE) para o pecuarista de corte. Dúvida? Fala com a gente.</p>
       <p class="dados">Certo Agro · CNPJ 66.521.744/0001-60 · <a href="mailto:contato@certoagro.com.br">contato@certoagro.com.br</a> · WhatsApp comercial (81) 99192-3030</p>
-      <p style="margin-top:20px"><a class="btn btn--verde" href="https://wa.me/5581991923030" data-wa rel="noopener">Falar no WhatsApp</a></p>
-      <p style="margin-top:14px"><a class="btn btn--linha" href="https://www.instagram.com/cert.oagro/" target="_blank" rel="noopener noreferrer" aria-label="Entrar no Instagram do Certo Agro, @cert.oagro (abre em nova aba)">Entrar no Instagram</a></p>
+      <p style="margin-top:20px"><a class="btn btn--ouro" href="/" data-app data-teste="final">Testar grátis por 15 dias</a></p>
+      <p class="hero__duvida" style="margin-top:12px"><a href="https://wa.me/5581991923030" data-wa rel="noopener">Tirar dúvida no WhatsApp</a></p>
     </div>
   </section>
 </main>
@@ -325,12 +252,10 @@
       <a href="/cancelamento.html">Cancelamento</a>
       <button type="button" class="link" id="prefs-cookies">Preferências de cookies</button>
     </nav>
-    <p class="insta"><a href="https://www.instagram.com/cert.oagro/" target="_blank" rel="noopener noreferrer" aria-label="Certo Agro no Instagram, @cert.oagro (abre em nova aba)">Instagram @cert.oagro</a></p>
     <p>Certo Agro, Recife/PE</p>
   </div>
 </footer>
 
-<script src="../assets/calc.js"></script>
 <script src="../assets/track.js"></script>
 <script src="../assets/landing.js"></script>
 </body>

@@ -56,7 +56,9 @@
     });
   }
 
-  form.addEventListener('submit', function (ev) {
+  // A LP de 10/11 (grill 09/11: um botão só) tirou a calculadora e a cotação.
+  // Os blocos abaixo só rodam se a página tiver esses elementos.
+  if (form) form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     limparErros();
     var entrada = {};
@@ -145,7 +147,7 @@
     return 99;
   }
 
-  buscarCotacao().then(function (rows) {
+  if ($('cot-lista') && C) buscarCotacao().then(function (rows) {
     // Dado velho (mais de 3 dias uteis), vazio ou invalido: a faixa some e fica
     // a linha alternativa que ja esta no HTML. O campo da @ fica vazio.
     if (!Array.isArray(rows) || rows.length < 2) return;
