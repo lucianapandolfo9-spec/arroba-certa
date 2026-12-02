@@ -45,11 +45,11 @@ const BASE = new URL(self.registration.scope).pathname; // sempre termina com '/
 // A landing NÃO é do app. O service worker nunca intercepta nem cacheia estes
 // caminhos (início do pathname): a requisição vai direto pra rede, como se este
 // arquivo não existisse. Se a landing mudar de pasta, acrescentar aqui.
-const CAMINHOS_FORA_DO_APP = ['/pecuaria/', '/lp/', '/landing/', '/pecuaria-de-lucro/'];
+const CAMINHOS_FORA_DO_APP = ['/links', '/pecuaria/', '/lp/', '/landing/', '/pecuaria-de-lucro/'];
 
 // Versiona o cache. Subir uma versão nova aqui é o gatilho pra `activate`
 // limpar o cache velho.
-const CACHE_VERSION = 'certo-agro-v18'; // v18: tela Compras no menu (compra da fazenda toda ou de um lote) · v17: histórico dentro de cada botão do lote (Pesei, Gastei, Sanitário); preço da @, régua e simulador na tela de venda · v16: menu de três traços, Sanitário por toque e Contatos da fazenda · v15: botão Vacinei na frente do lote · v14: cotação passando todas as praças · v13: app simples (Início com trio + pizza, Pesei/Gastei/Vendi, "Ver mais", tutorial só a pedido) · v12: praças PA e AL (ref. PE) · v10: tutorial interativo (coach marks) + painel Dinheiro da fazenda (gráficos) · v8: onboarding PR 1 (tour, lote mínimo, exemplo, checklist, lucro honesto; calc.js no casco) · v7: equipe por convite de e-mail (multi-fazenda entrega 2) · v6: várias fazendas por conta + seletor (multi-fazenda entrega 1) · v5: trial de 15 dias (12/10/2026) · v4: convite PWA, atualização por clique, base derivada do escopo
+const CACHE_VERSION = 'certo-agro-v19'; // v19: conserta ERR_FAILED no /links (redirecionamento em navegação) · v18: tela Compras no menu (compra da fazenda toda ou de um lote) · v17: histórico dentro de cada botão do lote (Pesei, Gastei, Sanitário); preço da @, régua e simulador na tela de venda · v16: menu de três traços, Sanitário por toque e Contatos da fazenda · v15: botão Vacinei na frente do lote · v14: cotação passando todas as praças · v13: app simples (Início com trio + pizza, Pesei/Gastei/Vendi, "Ver mais", tutorial só a pedido) · v12: praças PA e AL (ref. PE) · v10: tutorial interativo (coach marks) + painel Dinheiro da fazenda (gráficos) · v8: onboarding PR 1 (tour, lote mínimo, exemplo, checklist, lucro honesto; calc.js no casco) · v7: equipe por convite de e-mail (multi-fazenda entrega 2) · v6: várias fazendas por conta + seletor (multi-fazenda entrega 1) · v5: trial de 15 dias (12/10/2026) · v4: convite PWA, atualização por clique, base derivada do escopo
 
 // O casco: só isto entra no cache. Nada daqui fala com Supabase/n8n.
 const CASCO = [
@@ -158,8 +158,12 @@ self.addEventListener('fetch', (event) => {
   // 10 min atrás. 'no-cache' = sempre revalida (304 barato quando não mudou).
   const ehHTML = req.mode === 'navigate' ||
     (req.headers.get('accept') || '').includes('text/html');
+  // Navegação usa redirect:'manual': o Chrome recusa (ERR_FAILED) resposta já
+  // redirecionada pelo service worker, ex.: /pasta -> /pasta/ no GitHub Pages.
+  // Assim o próprio navegador segue o redirecionamento.
+  const redirect = req.mode === 'navigate' ? 'manual' : 'follow';
   event.respondWith(
-    fetch(ehHTML ? req.url : req, ehHTML ? { cache: 'no-cache', credentials: 'same-origin' } : undefined)
+    fetch(ehHTML ? req.url : req, ehHTML ? { cache: 'no-cache', credentials: 'same-origin', redirect } : undefined)
       .then((resposta) => {
         // Só guarda resposta válida (200) de recurso do casco, e só uma CÓPIA.
         if (resposta && resposta.status === 200 && ehCasco(url)) {
