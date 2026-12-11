@@ -141,6 +141,11 @@
   .msg{padding:12px 14px;border-radius:12px;font-size:14px;margin:10px 0}
   .msg.err{background:var(--vermelho-bg);color:var(--vermelho)}
   .msg.ok{background:var(--verde-bg);color:var(--verde)}
+  .criar-aviso{background:var(--verde-suave);color:var(--verde);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px;line-height:1.4}
+  .data-campo{display:flex;gap:8px;align-items:stretch}
+  .data-campo>input[type=text]{flex:1;min-width:0}
+  .data-cal{position:relative;flex:0 0 56px;display:flex;align-items:center;justify-content:center;font-size:22px;border:1.5px solid var(--linha);border-radius:12px;background:#fff;cursor:pointer;overflow:hidden}
+  .data-cal input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer}
   .msg.warn{background:var(--areia);color:var(--marrom)}
   /* Cancelamento: visível e sem fricção — não escondemos a saída. */
   .cancel-box{margin-top:16px;padding-top:14px;border-top:1px solid var(--linha)}
@@ -360,6 +365,11 @@
   .coach-spot{position:fixed;z-index:290;border-radius:14px;pointer-events:none;
     box-shadow:0 0 0 3px var(--dourado),0 0 0 9999px rgba(17,42,30,.72)}
   .coach-bloq{position:fixed;z-index:291;background:transparent}
+  /* Passos do formulário: nada trava o toque e a tela escurece menos. */
+  .coach.coach-livre .coach-bloq{pointer-events:none}
+  .coach.coach-livre .coach-spot{box-shadow:0 0 0 3px var(--dourado),0 0 0 9999px rgba(17,42,30,.28)}
+  .coach.coach-recolhido .coach-spot{display:none}
+  .coach.coach-recolhido .coach-num,.coach.coach-recolhido #coach-texto,.coach.coach-recolhido #coach-video{display:none}
   .coach-balao{position:fixed;z-index:295;background:#fff;color:var(--texto);border-radius:16px;
     border-top:5px solid var(--dourado);box-shadow:0 12px 40px rgba(0,0,0,.35);padding:16px 16px 14px;
     width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto}
@@ -406,6 +416,7 @@
   .din-tabela td{padding:6px 0;border-bottom:1px solid var(--linha)}
   .din-tabela td:last-child{text-align:right;font-weight:700}
   .regua-linha{font-size:15px;line-height:1.45;margin-top:10px}
+  .q-ajuda{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:4px;border-radius:50%;border:1.5px solid var(--verde-claro);background:#fff;color:var(--verde);font-weight:800;font-size:14px;cursor:pointer;vertical-align:middle;padding:0}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
   /* ---------- App simples (09/11/2026) ----------
@@ -529,7 +540,7 @@
     </div>
     <p class="mut" style="margin-top:10px">Sua @ custa X. O mercado paga Y. Decida.</p>
   </div>
-  <!-- Aviso de instalar (PC/Android/iPhone) já na 1ª abertura — preenchido por atualizarFaixaInstalarLogin() -->
+  <!-- Aviso de instalar na tela de entrada: desligado desde 11/12/2026 (INSTALAR_NO_PRIMEIRO_ACESSO) — preenchido por atualizarFaixaInstalarLogin() -->
   <div id="instalar-login" class="instalar-faixa hidden"></div>
   <!-- Convite da equipe pendente (entrega 2) — preenchido por atualizarFaixaConviteLogin() -->
   <div id="convite-login" class="msg ok hidden" style="font-size:15px;line-height:1.45"></div>
@@ -539,6 +550,7 @@
       Entrar com Google
     </button>
     <div class="mut center" style="margin:14px 0;font-size:13px">ou</div>
+    <div id="criar-aviso" class="criar-aviso hidden"><b>15 dias grátis, sem cartão.</b> Crie sua conta com e-mail e senha ou com o Google. Leva menos de 1 minuto.</div>
     <div class="tabs">
       <button id="tab-entrar" class="on" onclick="setAuthTab('entrar')">Entrar</button>
       <button id="tab-criar" onclick="setAuthTab('criar')">Criar conta</button>
@@ -652,11 +664,11 @@
       <option value="AL">AL (mais perto de PE)</option>
     </select>
     <div class="mut" style="font-size:12px;margin-top:2px">Nossa fonte (Scot Consultoria) publica só essas praças. Em Pernambuco e vizinhos, use AL (é a praça mais perto). Fora delas, escolha a mais próxima, mas atenção: aí o número é referência de OUTRO estado, e a @ varia bastante entre eles. Quem manda no seu cálculo é o preço real que você negocia, que dá pra informar em cada lote.</div>
-    <label>Área (hectares)</label><input id="f-area" type="number" placeholder="500" />
-    <label>WhatsApp</label><input id="f-tel" type="tel" inputmode="tel" placeholder="(81) 99192-3030" />
+    <label for="f-area">Área em hectares (se quiser)</label><input id="f-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 500 (pode deixar em branco)" />
+    <label for="f-tel">WhatsApp</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" oninput="mascaraTel(this);telAoVivo('f-tel','faz-msg')" onblur="telAoSair('f-tel','faz-msg')" />
     <div class="mut" style="font-size:12px;margin-top:2px">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>
     <div id="faz-msg"></div>
-    <button class="btn" style="margin-top:16px" onclick="criarFazenda()">Criar fazenda</button>
+    <button class="btn" id="btn-criar-faz" style="margin-top:16px" onclick="criarFazenda()">Criar fazenda</button>
     <button id="faz-voltar" type="button" class="btn ghost hidden" style="width:100%;margin-top:10px" onclick="voltarDoCadastroFazenda()">← Voltar para a fazenda onde eu trabalho</button>
   </div>
 </div>
@@ -803,13 +815,60 @@ const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 // Valida só o ESSENCIAL do WhatsApp: DDD + número, 10 ou 11 dígitos (com ou
 // sem o 55 na frente). Não rejeita por formatação e não força máscara — 53%
-// do nosso público passa dos 55 anos e digita no celular; máscara ali é onde
-// o cadastro sangra. Quem normaliza pro canônico de 13 dígitos é o banco,
+// do nosso público passa dos 55 anos e digita no celular; máscara que BLOQUEIA
+// é onde o cadastro sangra (a de 11/12/2026, mascaraTel, só desenha, não trava). Quem normaliza pro canônico de 13 dígitos é o banco,
 // em crm.normaliza_telefone().
 function telefoneValido(v){
   const d = String(v??'').replace(/[^0-9]/g,'');
   const semPais = d.startsWith('55') && d.length>11 ? d.slice(2) : d;
   return semPais.length===10 || semPais.length===11;
+}
+// Máscara LEVE do WhatsApp (11/12/2026, pedido da auditoria do teste): só arruma
+// o desenho "(81) 99999-9999" enquanto a pessoa digita no fim do campo. Nunca
+// bloqueia, nunca apaga dígito, aceita colar com +55, espaço ou traço. Se o cursor
+// estiver no meio (corrigindo um número), não mexe, pra não pular o cursor.
+function mascaraTel(el){
+  if(!el) return;
+  if(el.selectionStart!=null && el.selectionStart<el.value.length) return;
+  let d=el.value.replace(/\D/g,'');
+  if(d.length>11 && d.startsWith('55')) d=d.slice(2);
+  d=d.slice(0,11);
+  let out=d;
+  if(d.length>2){
+    const r=d.slice(2);
+    out=`(${d.slice(0,2)}) `+(d.length>10 ? r.slice(0,5)+'-'+r.slice(5) : r.length>4 ? r.slice(0,4)+'-'+r.slice(4) : r);
+  } else if(d.length>0) out='('+d;
+  el.value=out;
+}
+// Aviso do WhatsApp só quando está errado: some sozinho assim que o número fica
+// certo, e só aparece ao sair do campo (não grita enquanto a pessoa digita).
+const MSG_TEL_INVALIDO='Coloque seu WhatsApp com o DDD, por exemplo (81) 99999-9999. É por ali que a gente fala com você.';
+function telAoVivo(id,msgId){
+  const el=$(id), box=$(msgId); if(!el||!box) return;
+  if(telefoneValido(el.value) && box.textContent.indexOf('WhatsApp')!==-1) box.innerHTML='';
+}
+function telAoSair(id,msgId){
+  const el=$(id); if(!el) return;
+  const v=el.value.trim();
+  if(v && !telefoneValido(v)) msg(msgId,MSG_TEL_INVALIDO);
+  else telAoVivo(id,msgId);
+}
+// Área em hectares no jeito brasileiro (11/12/2026): "1.200", "1.200,5", "350".
+// O campo era type=number, que no celular em português descarta "1.200" ou
+// "12,5" sem avisar, e aí a área ia vazia pro banco (era o "área não salvou"
+// da auditoria). Devolve {ok:true, valor:número|null} ou {ok:false}.
+function lerArea(id){
+  const el=$(id); const t=el?String(el.value||'').trim():'';
+  if(!t) return {ok:true,valor:null};
+  const n=window.CertoCalc ? CertoCalc.parseNumero(t.replace(/\s*ha$/i,'')) : parseFloat(t.replace(/\./g,'').replace(',','.'));
+  if(!(n>=0) || !isFinite(n)) return {ok:false};
+  return {ok:true,valor:n>0?n:null};
+}
+const MSG_AREA_INVALIDA='A área precisa ser só o número de hectares, por exemplo 500 ou 1.200. Pode deixar em branco.';
+function areaParaCampo(v){
+  if(v==null || v==='') return '';
+  const n=Number(v); if(!isFinite(n)) return '';
+  return n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 }
 const show = id => $(id).classList.remove('hidden');
 const hide = id => $(id).classList.add('hidden');
@@ -902,7 +961,22 @@ function setAuthTab(t){AUTHTAB=t;
   $('tab-criar').classList.toggle('on',t==='criar');
   $('btn-auth').textContent = t==='entrar'?'Entrar':'Criar conta';
   $('in-senha').autocomplete = t==='entrar'?'current-password':'new-password';
+  const av=$('criar-aviso'); if(av) av.classList.toggle('hidden', t!=='criar');
   $('login-msg').innerHTML='';
+}
+// Aba inicial do login (11/12/2026): quem chega pelo anúncio, pela landing ou pela
+// calculadora (?criar=1, ?origem=, utm_*) cai direto em "Criar conta". Antes caía em
+// "Entrar" e a pessoa tentava entrar sem ter conta. ?criar=1 sempre vence; sem ele,
+// quem já entrou neste aparelho antes continua vendo "Entrar".
+function abaInicialAuth(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('criar')==='1') return 'criar';
+    if(q.get('entrar')==='1') return 'entrar';
+    const veioDeFora=q.has('origem') || [...q.keys()].some(k=>k.indexOf('utm_')===0);
+    if(veioDeFora && localStorage.getItem('certo_ja_entrou')!=='1') return 'criar';
+  }catch(e){}
+  return 'entrar';
 }
 function msg(el,txt,tipo='err'){$(el).innerHTML = txt?`<div class="msg ${tipo}">${txt}</div>`:'';}
 
@@ -919,20 +993,65 @@ async function doAuth(){
     // E-mail ja cadastrado: o Supabase devolve usuario sem identidades. Nao conta como cadastro novo.
     if(AUTHTAB==='criar' && window.CertoTrack && res.data?.user?.identities?.length!==0) CertoTrack.track('CompleteRegistration');
     if(AUTHTAB==='criar' && !res.data.session){
-      msg('login-msg','Conta criada! Te enviamos um e-mail de confirmação — clica no link lá e depois volta aqui pra entrar. 📧','ok');
+      // E-mail já cadastrado: o Supabase devolve usuário sem identidades e não manda e-mail.
+      if(res.data?.user?.identities?.length===0){ setAuthTab('entrar'); $('in-email').value=email; msg('login-msg','Esse e-mail já tem conta. Coloque sua senha e toque em "Entrar". Esqueceu a senha? Use o botão "Esqueci minha senha".'); }
+      else mostrarConfirmarEmail(email,true);
     }
     // Não chama boot() aqui: signInWithPassword/signUp já dispara 'SIGNED_IN'
     // sozinho, e o listener acima cuida de bootar. Chamar dos dois lados era
     // o que fazia a cadeia de boot rodar 2x ao mesmo tempo no login.
-  }catch(e){ msg('login-msg', traduzErro(e.message)); }
+  }catch(e){
+    if(/Email not confirmed/i.test(e.message||'')) mostrarConfirmarEmail(email,false);
+    else msg('login-msg', traduzErro(e.message));
+  }
   finally{ btn.innerHTML=AUTHTAB==='entrar'?'Entrar':'Criar conta'; btn.disabled=false; }
 }
+// Erros do Supabase em português (revisto em 11/12/2026). "security purposes" é a
+// espera curta entre dois pedidos iguais (diz os segundos); "email rate limit" é o
+// limite de e-mails por hora do servidor de e-mail do Supabase, que bloqueia
+// cadastros novos por um tempo. São coisas diferentes e pedem conselhos diferentes.
 function traduzErro(m){
+  m=String(m||'');
   if(/Invalid login/i.test(m)) return 'E-mail ou senha inválidos.';
   if(/already registered/i.test(m)) return 'Esse e-mail já tem conta. Use "Entrar".';
-  if(/Email not confirmed/i.test(m)) return 'Confirma teu e-mail primeiro — te mandamos um link quando você criou a conta. Não achou? Olha o spam.';
-  if(/rate limit|security purposes/i.test(m)) return 'Muitas tentativas seguidas. Espera um minutinho e tenta de novo.';
+  if(/Email not confirmed/i.test(m)) return 'Seu e-mail ainda não foi confirmado. Abra o e-mail que mandamos, toque no link e volte aqui. Não achou? Olhe o spam.';
+  if(/security purposes/i.test(m)){
+    const s=(m.match(/(\d+)\s*seconds?/i)||[])[1];
+    return s ? `Por segurança, espere ${s} segundos e tente de novo.` : 'Por segurança, espere alguns segundos e tente de novo.';
+  }
+  if(/email rate limit|over_email_send_rate_limit/i.test(m)) return 'Muita gente se cadastrou nesta hora e o envio de e-mails de confirmação parou por um tempo. Entre com o botão "Entrar com Google" acima, que não precisa de e-mail de confirmação, ou tente de novo mais tarde.';
+  if(/rate limit/i.test(m)) return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Não conseguimos falar com o servidor. Confira a internet e tente de novo.';
   return m;
+}
+// Falta confirmar o e-mail (11/12/2026): diz o que fazer, mostra o e-mail digitado
+// (pra pessoa ver se errou) e dá o botão "Já confirmei, entrar", que tenta entrar
+// de novo sem precisar recarregar a página.
+function mostrarConfirmarEmail(email,acabouDeCriar){
+  const topo=acabouDeCriar?'Conta criada! Falta só confirmar seu e-mail.':'Falta confirmar seu e-mail.';
+  $('login-msg').innerHTML=`<div class="msg ok" style="line-height:1.45"><b>${topo}</b><br>Mandamos um link para <b>${esc(email)}</b>. Abra seu e-mail, toque no link de confirmação e volte aqui. Não chegou em 2 minutos? Olhe no spam e em Promoções. O e-mail está errado? Corrija acima e toque em "Criar conta" de novo.</div>
+    <button class="btn" style="margin-top:12px" id="btn-ja-confirmei" onclick="jaConfirmei()">Já confirmei, entrar</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" id="btn-reenviar" onclick="reenviarConfirmacao()">Mandar o e-mail de novo</button>
+    <div id="confirmar-msg"></div>`;
+}
+async function jaConfirmei(){
+  const email=$('in-email').value.trim(), senha=$('in-senha').value;
+  if(!email||senha.length<6) return msg('confirmar-msg','Coloque seu e-mail e a senha que você criou nos campos acima.');
+  const btn=$('btn-ja-confirmei'); if(btn){ btn.innerHTML='<span class="spin"></span>'; btn.disabled=true; }
+  const {error}=await db.auth.signInWithPassword({email,password:senha});
+  if(btn){ btn.textContent='Já confirmei, entrar'; btn.disabled=false; }
+  if(!error){ AUTHTAB='entrar'; return; } // o SIGNED_IN abre o app sozinho
+  if(/Email not confirmed/i.test(error.message)) return msg('confirmar-msg','Ainda não aparece como confirmado. Toque no link do e-mail (pode estar no spam) e depois aqui de novo.');
+  msg('confirmar-msg',traduzErro(error.message));
+}
+async function reenviarConfirmacao(){
+  const email=$('in-email').value.trim();
+  if(!email) return msg('confirmar-msg','Coloque seu e-mail no campo acima.');
+  const btn=$('btn-reenviar'); if(btn) btn.disabled=true;
+  const {error}=await db.auth.resend({type:'signup',email,options:{emailRedirectTo: window.location.origin + window.location.pathname}});
+  if(btn) btn.disabled=false;
+  if(error) return msg('confirmar-msg',traduzErro(error.message));
+  msg('confirmar-msg',`Mandamos de novo para ${esc(email)}. Olhe também no spam.`,'ok');
 }
 async function logout(){
   BOOT_ULTIMO_USER_ID=null;
@@ -979,6 +1098,7 @@ async function salvarNovaSenha(){
 
 db.auth.onAuthStateChange((event)=>{
   if(event==='PASSWORD_RECOVERY'){ MODO_RECUPERACAO=true; screen('scr-nova-senha'); return; }
+  if(event==='SIGNED_IN'){ try{ localStorage.setItem('certo_ja_entrou','1'); }catch(e){} }
   if(event==='SIGNED_IN' && !MODO_RECUPERACAO) boot();
 });
 
@@ -1270,11 +1390,11 @@ function renderNovaFazenda(){
     <p class="mut" style="margin-bottom:14px;font-size:15px">Cada fazenda tem os seus lotes e a sua praça da @. Depois é só trocar de fazenda no topo da tela.</p>
     <div class="card" style="max-width:560px">
       <label for="nf-nome">Nome da fazenda</label><input id="nf-nome" placeholder="Ex: Sítio Santa Rita" maxlength="80" />
-      <label for="nf-uf">Estado (UF)</label><input id="nf-uf" maxlength="2" style="text-transform:uppercase" oninput="sugerirPraca('nf-uf','nf-praca')" value=""${esc(FAZENDA?.estado||'')}" />
+      <label for="nf-uf">Estado (UF)</label><input id="nf-uf" maxlength="2" style="text-transform:uppercase" oninput="sugerirPraca('nf-uf','nf-praca')" value="${esc(FAZENDA?.estado||'')}" />
       <label for="nf-praca">Praça de referência da @</label>
       <select id="nf-praca">${pracaOptionsHTML(FAZENDA?.praca_referencia)}</select>
       <div class="mut" style="font-size:12px;margin-top:2px">Nossa fonte (Scot Consultoria) publica só essas praças. Fora delas, escolha a mais próxima.</div>
-      <label for="nf-area">Área em hectares (se quiser)</label><input id="nf-area" type="number" inputmode="decimal" />
+      <label for="nf-area">Área em hectares (se quiser)</label><input id="nf-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 120 (pode deixar em branco)" />
       <div class="msg ok" style="display:block;margin-top:16px;font-size:14px">
         <strong>Como fica o plano:</strong> esta fazenda usa o mesmo plano da sua conta${teste}. As cabeças de todas as suas fazendas somam no limite do plano.
       </div>
@@ -1290,7 +1410,9 @@ async function criarFazendaExtra(){
   if(!nome) return msg('nf-msg','Escreva o nome da fazenda.');
   if(fazendasAtivas().some(f=>String(f.nome||'').trim().toLowerCase()===nome.toLowerCase()))
     return msg('nf-msg','Você já tem uma fazenda com esse nome. Use um nome diferente pra não confundir na hora de lançar.');
-  const area=parseFloat($('nf-area').value);
+  const areaLida=lerArea('nf-area');
+  if(!areaLida.ok) return msg('nf-msg',MSG_AREA_INVALIDA);
+  const area=areaLida.valor;
   const btn=$('btn-nf'); if(btn){ btn.disabled=true; btn.textContent='Cadastrando…'; }
   const {data,error}=await db.from('fazenda').insert({
     nome,
@@ -2172,14 +2294,20 @@ function renderCotacoes(){
 }
 
 async function criarFazenda(){
+  msg('faz-msg',''); // começa limpo: nada de aviso velho na tela
   const nome=$('f-nome').value.trim();
   if(!nome) return msg('faz-msg','Dê um nome pra fazenda.');
   const tel=$('f-tel').value.trim();
-  if(!telefoneValido(tel)) return msg('faz-msg','Coloca seu WhatsApp com o DDD — é por ali que a gente fala com você.');
+  if(!telefoneValido(tel)) return msg('faz-msg',MSG_TEL_INVALIDO);
+  const area=lerArea('f-area');
+  if(!area.ok) return msg('faz-msg',MSG_AREA_INVALIDA);
+  const btn=$('btn-criar-faz');
+  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
+  const soltar=()=>{ if(btn){ btn.disabled=false; btn.textContent='Criar fazenda'; } };
   const dadosFazenda={
     nome, estado:$('f-uf').value.trim().toUpperCase()||null,
     praca_referencia:$('f-praca').value.trim().toUpperCase()||null,
-    area_ha:parseFloat($('f-area').value)||null,
+    area_ha:area.valor,
     // Vai como a pessoa digitou: quem normaliza é o banco
     // (crm.normaliza_telefone). Máscara no JS atrapalha quem digita no celular.
     telefone:tel
@@ -2193,13 +2321,14 @@ async function criarFazenda(){
   if(error && Object.keys(utm).length && /utm_/i.test(String(error.message||''))){
     ({error}=await db.from('fazenda').insert(dadosFazenda));
   }
-  if(error) return msg('faz-msg',error.message);
+  if(error){ soltar(); return msg('faz-msg',error.message); }
   if(window.CertoTrack) CertoTrack.track('StartTrial');
   FAZENDA_RECEM_CRIADA=true;
+  msg('faz-msg','');
   // Força reboot de verdade: acabou de nascer a fazenda, precisa buscar ela
   // de novo. Sem isso a trava de "mesmo usuário" pularia essa busca.
   BOOT_ULTIMO_USER_ID=null;
-  await boot();
+  try{ await boot(); } finally { soltar(); }
 }
 function renderBoasVindas(){
   const estado=estadoAssinatura(ASSINATURA_ATUAL);
@@ -2325,8 +2454,8 @@ async function renderConta(){
       <label>Estado (UF)</label><input id="c-uf" value="${esc(f.estado||'')}" maxlength="2" style="text-transform:uppercase" oninput="sugerirPraca('c-uf','c-praca')" />
       <label>Praça de referência da @</label>
       <select id="c-praca">${pracaOptionsHTML(f.praca_referencia)}</select>
-      <label>Área (hectares)</label><input id="c-area" type="number" value="${f.area_ha??''}" />
-      ${extra?'':`<label>WhatsApp</label><input id="c-tel" type="tel" inputmode="tel" placeholder="(81) 99192-3030" value="${esc(f.telefone||'')}" />
+      <label for="c-area">Área em hectares (se quiser)</label><input id="c-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 500" value="${esc(areaParaCampo(f.area_ha))}" />
+      ${extra?'':`<label for="c-tel">WhatsApp</label><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" value="${esc(f.telefone||'')}" oninput="mascaraTel(this);telAoVivo('c-tel','conta-msg')" onblur="telAoSair('c-tel','conta-msg')" />
       <div class="mut" style="font-size:12px;margin-top:2px">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>`}
       <div id="conta-msg"></div>
       <button class="btn" style="margin-top:16px" onclick="salvarConta()" ${MODO_LEITURA?'disabled':''}>Salvar alterações</button>
@@ -2442,7 +2571,16 @@ function renderResumoPlano(){
   const nome=p?.nome||'Plano não definido';
   const status=(a.status||'').toLowerCase();
   const classe=status==='ativa'?'':'warn';
-  const valor=a.valor!=null?brl(a.valor):(p?(a.ciclo==='anual'?brl(p.preco_anual):brl(p.preco_mensal)):'—');
+  // 11/12/2026: mostra o preço da TABELA do plano (ex.: Essencial R$ 169,90). Antes
+  // vinha primeiro o valor gravado na assinatura, que podia ser de uma tabela antiga.
+  // Se a assinatura ATIVA cobra outro valor (preço antigo travado), diz os dois.
+  const vTab=p?Number(a.ciclo==='anual'?p.preco_anual:p.preco_mensal):NaN;
+  const vAss=a.valor!=null?Number(a.valor):NaN;
+  let valor;
+  if(isFinite(vTab) && vTab>0){
+    valor=brl(vTab);
+    if(status==='ativa' && isFinite(vAss) && Math.abs(vAss-vTab)>=0.01) valor+=` · você paga ${brl(vAss)}`;
+  } else valor=isFinite(vAss)?brl(vAss):'—';
   return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>${esc(nome)}</strong><span class="pill ${classe}">${esc(a.status||'—')}</span></div><p class="mut" style="margin-top:6px">${a.ciclo==='anual'?'Cobrança anual':'Cobrança mensal'} · ${valor}</p>${barraUsoPlano()}`;
 }
 
@@ -2610,11 +2748,13 @@ async function salvarConta(){
   // só valida e grava telefone quando o campo está na tela.
   const campoTel=$('c-tel');
   const tel=campoTel ? campoTel.value.trim() : null;
-  if(campoTel && !telefoneValido(tel)) return msg('conta-msg','Coloca seu WhatsApp com o DDD — é por ali que a gente fala com você.');
+  if(campoTel && !telefoneValido(tel)) return msg('conta-msg',MSG_TEL_INVALIDO);
+  const areaLida=lerArea('c-area');
+  if(!areaLida.ok) return msg('conta-msg',MSG_AREA_INVALIDA);
   const dados={
     nome, estado:$('c-uf').value.trim().toUpperCase()||null,
     praca_referencia:$('c-praca').value.trim().toUpperCase()||null,
-    area_ha:parseFloat($('c-area').value)||null
+    area_ha:areaLida.valor
   };
   if(campoTel) dados.telefone=tel;
   const {error}=await db.from('fazenda').update(dados).eq('id',FAZENDA.id);
@@ -2721,7 +2861,10 @@ async function renderAdmin(){
           <div class="kpi"><div class="lbl">Último login</div><div class="val" style="font-size:14px">${c.ultimo_login?fmtData(String(c.ultimo_login).slice(0,10)):'—'}</div></div>
         </div>
 
-        <div class="section-title" style="margin:16px 0 8px">Acesso beta</div>
+        <!-- 11/12/2026: cadastro aberto desde 14/09, então a lista beta saiu da vista.
+             acesso_liberado() hoje é "select true"; fica recolhida (não apagada) caso o cadastro volte a ser por convite. -->
+        <details style="margin:16px 0 0"><summary class="mut" style="cursor:pointer">Avançado: lista de acesso antiga (beta)</summary>
+        <p class="mut" style="font-size:13px;margin:6px 0">O cadastro está aberto para todos desde 14/09 e hoje esta lista não bloqueia ninguém. Só vale se o cadastro voltar a ser por convite.</p>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span class="pill ${c.acesso_beta_ativo?'':'warn'}">${c.acesso_beta_ativo?'liberado':'bloqueado'}</span>
           <button class="btn mini ${c.acesso_beta_ativo?'sec':''}" ${c.owner_email?'':'disabled'}
@@ -2729,6 +2872,7 @@ async function renderAdmin(){
             ${c.acesso_beta_ativo?'Revogar acesso':'Liberar acesso'}
           </button>
         </div>
+        </details>
 
         <div class="section-title" style="margin:16px 0 8px">Assinatura</div>
         ${extra?`<div class="msg ok" style="display:block">Fazenda extra da mesma conta: usa o plano da fazenda <strong>${esc(c.fazenda_titular_nome||'principal')}</strong>. Para mudar o plano, edite a fazenda principal.</div>
@@ -3181,6 +3325,8 @@ async function renderDashboard(){
   // (só leitura, nada vai ao banco) continua, recolhido em "Ver mais".
   if(!todos.length){
     body.innerHTML=exemploPainelHTML();
+    // Veio da calculadora da landing: abre o primeiro lote já com os números de lá.
+    if(calcPendente() && podeEditar()) abrirLoteDaCalculadora();
     return;
   }
   const ativos=todos.filter(l=>l.ativo);
@@ -3565,7 +3711,7 @@ function exemploPainelHTML(){
       <div class="row"><span class="k">2ª pesagem, ${e.dias} dias depois</span><span class="v">${num(e.pesoAtual,0)} kg</span></div>
       <div class="row"><span class="k">Ganho de peso por dia</span><span class="v">${num(x.gmd,2)} kg</span></div>
       <div class="row"><span class="k">Quanto custou cada @ que o gado ganhou</span><span class="v">${brl(x.custoArrobaProduzida)}</span></div>
-      <div class="row"><span class="k">Preço de empate <small class="mut">(abaixo disso, prejuízo)</small></span><span class="v">${brl(x.precoMinimo)}</span></div>
+      <div class="row"><span class="k">Preço mínimo (de empate) <small class="mut">(abaixo disso, prejuízo)</small></span><span class="v">${brl(x.precoMinimo)}</span></div>
       <div class="row"><span class="k">@ usada no exemplo</span><span class="v">${brl(e.precoArroba)} <span class="pill">exemplo</span></span></div>
       <p class="mut" style="margin:12px 0 0">Exemplo só para olhar. Nada aqui é gravado. No seu lote, a @ vem da cotação da sua praça, com data e fonte.</p>
     </div>`;
@@ -3727,9 +3873,13 @@ async function renderLote(id){
   // na tela de venda (botão Vendi).
   // Os números são os mesmos da vw_lote_analise; nada de conta nova aqui.
   const hojeA=v.preco_arroba_usado!=null?Number(v.preco_arroba_usado):null;
-  const prodA=v.custo_arroba_produzida!=null?Number(v.custo_arroba_produzida):null;
-  const fraseA=(!fechado && hojeA!=null && prodA!=null)
-    ? `<p class="frase-arroba">Sua @ custa ${brl(prodA)}. O mercado paga ${brl(hojeA)}.</p>` : '';
+  // Custo da @ (11/12/2026): a view devolve 0 quando ainda não há gasto lançado ou
+  // segunda pesagem, e a tela mostrava "Sua @ custa R$ 0,00". Zero ou menos agora
+  // conta como "ainda não dá pra saber" e o card de números explica o que falta.
+  const prodA=Number(v.custo_arroba_produzida)>0?Number(v.custo_arroba_produzida):null;
+  // A frase "Sua @ custa X. O mercado paga Y." saiu do topo: agora mora no card
+  // numerosLoteHTML, com o "?" que explica, logo abaixo do topo.
+  const fraseA='';
   const botaoPreco=`<button type="button" class="btn sec" style="margin-top:12px" onclick="renderFecharLote('${id}',false,'pl-preco')">Dizer o preço da @</button>`;
 
   let html=`<button class="back" onclick="renderLotes()">← Voltar</button>
@@ -3798,6 +3948,7 @@ async function renderLote(id){
     </div>`;
   }
   html+=fechado?'':avisoCotacao;
+  if(!fechado) html+=numerosLoteHTML(v,semCompra,{pesagens:(pes||[]).length,custos:(cus||[]).length});
 
   // --- os três botões e os formulários que eles abrem ---
   if(!fechado){
@@ -3964,24 +4115,59 @@ function abrirMaisLote(alvoId){
 }
 // Régua da @ (PR 2): custo da @ produzida e preço de empate contra a @ de hoje.
 // Só aparece com dado: @ produzida pede custo + 2ª pesagem; empate pede a compra.
+// Card "Custo da @ e preço mínimo" na página do lote, logo abaixo de
+// Gastou / Vale hoje / Sobra (11/12/2026). Antes o preço de empate só aparecia
+// dentro de "Vendi" e o custo da @ aparecia como R$ 0,00 sem explicação.
+// Números da vw_lote_analise; nenhuma conta nova aqui.
+function numerosLoteHTML(v,semCompra,qtd){
+  const hojeA=v.preco_arroba_usado!=null?Number(v.preco_arroba_usado):null;
+  const prod=Number(v.custo_arroba_produzida)>0?Number(v.custo_arroba_produzida):null;
+  const emp=(!semCompra && Number(v.preco_breakeven)>0)?Number(v.preco_breakeven):null;
+  const q=(alvo)=>`<button type="button" class="q-ajuda" aria-label="O que é isso?" aria-controls="${alvo}" onclick="const p=$('${alvo}');p.classList.toggle('hidden');this.setAttribute('aria-expanded',!p.classList.contains('hidden'))">?</button>`;
+  let faltaProd='';
+  if(prod==null){
+    const faltaPes=!(qtd&&qtd.pesagens>0), faltaCus=!(qtd&&qtd.custos>0);
+    faltaProd = faltaPes && faltaCus ? 'Aparece quando você pesar o gado de novo (botão Pesei) e lançar os gastos (botão Gastei).'
+      : faltaPes ? 'Aparece quando você pesar o gado de novo (botão Pesei): a conta usa quanto ele engordou desde a chegada.'
+      : faltaCus ? 'Aparece quando você lançar os gastos do lote (botão Gastei): ração, sal, remédio, mão de obra.'
+      : 'Ainda não dá pra calcular: confira se a última pesagem é maior que o peso de chegada.';
+  }
+  let h=`<div class="card" id="lote-numeros"><h3>Custo da @ e preço mínimo</h3>
+    <div class="row"><span class="k">Custo da sua @ ${q('ex-custo-a')}</span><span class="v ${prod!=null&&hojeA!=null&&prod>hojeA?'neg':''}">${prod!=null?brl(prod):'—'}</span></div>
+    <p id="ex-custo-a" class="ajuda hidden">É quanto custou cada arroba que o gado ganhou desde que chegou: os gastos lançados divididos pelas arrobas que ele engordou. Se fica abaixo da @ do mercado, a engorda está dando lucro.</p>`;
+  if(prod==null) h+=`<p class="ajuda" style="margin-top:2px">${faltaProd}</p>`;
+  else if(hojeA!=null) h+=`<p class="regua-linha">${prod<=hojeA
+    ? `Cada @ que o gado ganhou custou <b>${brl(prod)}</b> e o mercado paga <b>${brl(hojeA)}</b>: a engorda está dando lucro.`
+    : `Cada @ que o gado ganhou custou <b class="neg">${brl(prod)}</b>, mais que os <b>${brl(hojeA)}</b> que o mercado paga: cada @ a mais sai no prejuízo.`}</p>`;
+  h+=`<div class="row" style="margin-top:8px"><span class="k">Preço mínimo (de empate) ${q('ex-preco-min')}</span><span class="v">${emp!=null?brl(emp)+' por @':'—'}</span></div>
+    <p id="ex-preco-min" class="ajuda hidden">É o menor preço da @ que paga tudo o que você gastou com o lote até hoje (a compra mais os gastos lançados). Vender acima dele sobra dinheiro. Abaixo, dá prejuízo.</p>`;
+  if(emp==null) h+=`<p class="ajuda" style="margin-top:2px">${semCompra?'Aparece quando você disser quanto pagou pelo gado (botão Editar).':'Ainda não dá pra calcular com os dados lançados.'}</p>`;
+  else if(hojeA!=null){
+    const dif=Math.abs(hojeA-emp);
+    h+=`<p class="regua-linha">${hojeA>=emp
+      ? `A @ de hoje está <b class="pos">${brl(dif)} acima</b> do seu preço mínimo.`
+      : `A @ de hoje está <b class="neg">${brl(dif)} abaixo</b> do seu preço mínimo: vender hoje dá prejuízo.`}</p>`;
+  }
+  return h+'</div>';
+}
 function reguaArrobaHTML(v,semCompra){
   const hojeA=v.preco_arroba_usado!=null?Number(v.preco_arroba_usado):null;
   if(hojeA==null) return '';
-  const prod=v.custo_arroba_produzida!=null?Number(v.custo_arroba_produzida):null;
+  const prod=Number(v.custo_arroba_produzida)>0?Number(v.custo_arroba_produzida):null;
   const emp=(!semCompra && Number(v.preco_breakeven)>0)?Number(v.preco_breakeven):null;
   if(prod==null && emp==null) return '';
   let h=`<div class="card" id="card-regua"><h3>Sua @ contra o mercado</h3>
     <div class="row"><span class="k">@ de hoje <small class="mut">(${v.preco_arroba_praticado!=null?'seu preço':'Scot, '+fmtData(v.preco_arroba_referencia_data)})</small></span><span class="v">${brl(hojeA)}</span></div>`;
   if(prod!=null) h+=`<div class="row"><span class="k">Custo de cada @ que o gado ganhou</span><span class="v ${prod>hojeA?'neg':''}">${brl(prod)}</span></div>`;
-  if(emp!=null) h+=`<div class="row"><span class="k">Preço de empate <small class="mut">(abaixo disso, prejuízo)</small></span><span class="v">${brl(emp)}</span></div>`;
+  if(emp!=null) h+=`<div class="row"><span class="k">Preço mínimo (de empate) <small class="mut">(abaixo disso, prejuízo)</small></span><span class="v">${brl(emp)}</span></div>`;
   if(prod!=null) h+=`<p class="regua-linha">${prod<=hojeA
     ? `Cada @ nova custa <b>${brl(prod)}</b> e o mercado paga <b>${brl(hojeA)}</b>: a engorda está dando lucro.`
     : `Cada @ nova custa <b class="neg">${brl(prod)}</b>, mais que os <b>${brl(hojeA)}</b> que o mercado paga: cada @ a mais sai no prejuízo.`}</p>`;
   if(emp!=null){
     const dif=Math.abs(hojeA-emp);
     h+=`<p class="regua-linha">${hojeA>=emp
-      ? `A @ de hoje está <b class="pos">${brl(dif)} acima</b> do seu preço de empate.`
-      : `A @ de hoje está <b class="neg">${brl(dif)} abaixo</b> do seu preço de empate: vender hoje dá prejuízo.`}</p>`;
+      ? `A @ de hoje está <b class="pos">${brl(dif)} acima</b> do seu preço mínimo.`
+      : `A @ de hoje está <b class="neg">${brl(dif)} abaixo</b> do seu preço mínimo: vender hoje dá prejuízo.`}</p>`;
   }
   return h+'</div>';
 }
@@ -4979,7 +5165,7 @@ async function editarLote(id,focarCompra){
       </select>
       <div class="ajuda">Pasto = só capim · Semiconfinamento = pasto e ração · Confinamento = curral, só ração.</div>
       <label for="el-qtd">Quantas cabeças?</label><input id="el-qtd" type="number" inputmode="numeric" value="${l.qtd_animais??''}" />
-      <label for="el-data">Em que dia o gado chegou?</label><input id="el-data" type="date" value="${l.data_entrada??''}" />
+      <label for="el-data">Em que dia o gado chegou?</label>${campoDataHTML('el-data', l.data_entrada||'')}
       <label for="el-peso">Quanto pesava cada animal quando chegou? (kg)</label><input id="el-peso" type="number" inputmode="decimal" value="${l.peso_entrada_medio_kg??''}" />
       <div class="ajuda">É o peso do animal vivo, em média, no dia da chegada.</div>
       <label for="el-compra">Quanto você pagou por todos? (R$)</label><input id="el-compra" type="number" inputmode="decimal" value="${l.custo_compra_total??''}" />
@@ -4996,9 +5182,11 @@ async function salvarEdicao(id){
   if(!podeEditar()) return;
   const nome=$('el-nome').value.trim();
   if(!nome) return msg('el-msg','Dê um nome ao lote.');
+  const dataEl=lerData('el-data',{vazioOk:true});
+  if(!dataEl.ok) return msg('el-msg',dataEl.erro);
   const {error}=await db.from('lote').update({
     nome, fase:$('el-fase').value, sistema:$('el-sist').value,
-    qtd_animais:parseInt($('el-qtd').value)||null, data_entrada:$('el-data').value||null,
+    qtd_animais:parseInt($('el-qtd').value)||null, data_entrada:dataEl.iso,
     peso_entrada_medio_kg:parseFloat($('el-peso').value)||null,
     custo_compra_total:($('el-compra').value.trim()===''?null:(parseFloat($('el-compra').value)>=0?parseFloat($('el-compra').value):null)),
     rendimento_carcaca:(parseFloat($('el-rend').value)||53)/100
@@ -5043,8 +5231,8 @@ function novoLote(){
       <label for="nl-qtd">Quantas cabeças?</label><input id="nl-qtd" type="number" inputmode="numeric" min="1" placeholder="Ex: 40" />
       <label for="nl-peso">Quanto pesava cada animal quando chegou? (kg)</label><input id="nl-peso" type="number" inputmode="decimal" min="1" placeholder="Ex: 360" />
       <div class="ajuda">É o peso do animal vivo, em média. Não pesou? Pode ser no olho.</div>
-      <label for="nl-data">Em que dia o gado chegou?</label><input id="nl-data" type="date" value="${hoje()}" max="${hoje()}" />
-      <div class="ajuda">Já vem com o dia de hoje. Se o gado chegou antes, troque para o dia certo: é ele que faz a conta do ganho de peso e do gasto por mês sair certa.</div>
+      <label for="nl-data">Em que dia o gado chegou?</label>${campoDataHTML('nl-data', hoje())}
+      <div class="ajuda">Já vem com o dia de hoje. Se o gado chegou antes, escreva o dia certo (ex: 15/08/2026) ou toque no calendário: é ele que faz a conta do ganho de peso e do gasto por mês sair certa.</div>
       </div>
       <div id="nl-compra-grupo">
       <label for="nl-compra">Quanto você pagou por todos? (R$)</label><input id="nl-compra" type="number" inputmode="decimal" min="0" placeholder="Ex: 148000" />
@@ -5065,6 +5253,53 @@ function novoLote(){
   if(TOUR.aberto) tourGancho('novo-lote');
   else setTimeout(()=>{ const n=$('nl-nome'); if(n) n.focus(); },0);
 }
+// ---------- números da calculadora da landing (11/12/2026) ----------
+// O botão "Salvar esse lote no meu app" da /lp/ manda os números como calc_* na
+// URL. Guardamos no aparelho (localStorage, vale 7 dias: a pessoa pode confirmar o
+// e-mail em outra aba) e, quando a fazenda nova abre o Início sem lote, o
+// formulário "Novo lote" já vem preenchido. Só lê números; nada vai ao banco
+// sem a pessoa tocar em "Cadastrar lote".
+const CALC_CHAVE='certo_calc_pendente', CALC_CAMPOS=['pesoEntrada','pesoSaida','dias','custoDia','custoCompra','precoArroba','rendimento'];
+function guardarCalcDaUrl(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('origem')!=='calculadora') return;
+    const v={};
+    for(const c of CALC_CAMPOS){ const n=parseFloat(q.get('calc_'+c)); if(isFinite(n) && n>0) v[c]=n; }
+    if(!v.pesoEntrada) return;
+    localStorage.setItem(CALC_CHAVE, JSON.stringify({v,t:Date.now()}));
+  }catch(e){}
+}
+function calcPendente(){
+  try{
+    const o=JSON.parse(localStorage.getItem(CALC_CHAVE)||'null');
+    if(!o || !o.v || Date.now()-o.t>7*864e5){ localStorage.removeItem(CALC_CHAVE); return null; }
+    return o.v;
+  }catch(e){ return null; }
+}
+function abrirLoteDaCalculadora(){
+  const v=calcPendente(); if(!v) return;
+  try{ localStorage.removeItem(CALC_CHAVE); }catch(e){} // usa uma vez só
+  novoLote();
+  const por=(id,val)=>{ const el=$(id); if(el && val!=null) el.value=val; };
+  por('nl-peso', Math.round(v.pesoEntrada));
+  if(v.rendimento) por('nl-rend', +(v.rendimento<=1 ? v.rendimento*100 : v.rendimento).toFixed(1));
+  const card=$('nl-card'); if(!card) return;
+  const aviso=document.createElement('div');
+  aviso.className='msg ok'; aviso.style.lineHeight='1.45';
+  aviso.innerHTML=`<b>Trouxemos os números da calculadora.</b> O peso de chegada (${esc(String(Math.round(v.pesoEntrada)))} kg) já está preenchido. Falta o nome do lote e quantas cabeças.`
+    +(v.custoCompra?` Na calculadora você pôs ${brl(v.custoCompra)} por animal: quando colocar as cabeças, o total pago aparece sozinho.`:'');
+  const basicos=$('nl-basicos'); if(basicos) card.insertBefore(aviso,basicos);
+  if(v.custoCompra){
+    const qtd=$('nl-qtd'), compra=$('nl-compra');
+    let mexeu=false;
+    if(compra) compra.addEventListener('input',()=>{ mexeu=true; });
+    if(qtd && compra) qtd.addEventListener('input',()=>{
+      const n=parseInt(qtd.value,10);
+      if(!mexeu) compra.value = n>0 ? Math.round(n*v.custoCompra) : '';
+    });
+  }
+}
 // Lote recém-criado nesta sessão: o detalhe abre o guia de vacinas da fase.
 let LOTE_RECEM_CRIADO=null;
 async function salvarLote(){
@@ -5082,9 +5317,11 @@ async function salvarLote(){
   if(!(peso>0)) return falha('Coloque quanto pesava cada animal quando chegou, em kg. Pode ser no olho.');
   if(compra!=null && (isNaN(compra) || compra<0)) return falha('O valor pago precisa ser um número. Se não sabe agora, deixe em branco.');
   if(rend<30 || rend>65) return falha('Em "Mais detalhes", o número de quilos que viram carne está fora do normal (30 a 65). Não sabe? Deixe 53.');
+  const dataNl=lerData('nl-data');
+  if(!dataNl.ok) return falha(dataNl.erro);
   const {data:criado,error}=await db.from('lote').insert({
     fazenda_id:FAZENDA.id, nome, fase:$('nl-fase').value||'engorda', sistema:$('nl-sist').value||'pasto',
-    qtd_animais:qtd, data_entrada:$('nl-data').value||hoje(),
+    qtd_animais:qtd, data_entrada:dataNl.iso||hoje(),
     peso_entrada_medio_kg:peso,
     custo_compra_total:compra,
     rendimento_carcaca:rend/100
@@ -5128,6 +5365,55 @@ function normalizarCabecalho(h){
     .replace(/[áàâãä]/g,'a').replace(/[éèêë]/g,'e').replace(/[íìîï]/g,'i')
     .replace(/[óòôõö]/g,'o').replace(/[úùûü]/g,'u').replace(/ç/g,'c')
     .replace(/[^a-z0-9]/g,'');
+}
+// ---------- campo de data que aceita digitar e colar (11/12/2026) ----------
+// O dia da chegada era <input type=date>: no celular só abria o calendário, e
+// pra voltar 8 meses eram 8 toques; colar "15/08/2026" não funcionava. Agora é
+// um campo de texto DD/MM/AAAA (com barra automática e colar em qualquer jeito
+// comum) e o calendário continua no botão ao lado. lerData() devolve o ISO.
+const isoParaBR = iso => { const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]}`:''; };
+function campoDataHTML(id, iso){
+  return `<div class="data-campo"><input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/AAAA" maxlength="10" value="${esc(isoParaBR(iso))}" oninput="mascaraData(this)" onpaste="colarData(event,this)" />`
+    +`<span class="data-cal" title="Escolher no calendário">📅<input type="date" id="${id}-cal" max="${hoje()}" value="${esc(String(iso||'').slice(0,10))}" aria-label="Escolher a data no calendário" onclick="try{this.showPicker&&this.showPicker()}catch(e){}" onchange="dataDoCalendario('${id}',this.value)" /></span></div>`;
+}
+function dataDoCalendario(id,iso){ const el=$(id); if(!el||!iso) return; el.value=isoParaBR(iso); delete el.dataset.velhaOk; }
+function mascaraData(el){
+  delete el.dataset.velhaOk;
+  if(el.selectionStart!=null && el.selectionStart<el.value.length) return;
+  const d=el.value.replace(/\D/g,'').slice(0,8);
+  el.value = d.length>4 ? `${d.slice(0,2)}/${d.slice(2,4)}/${d.slice(4)}` : d.length>2 ? `${d.slice(0,2)}/${d.slice(2)}` : d;
+}
+function colarData(ev,el){
+  const t=(ev.clipboardData||window.clipboardData)?.getData('text')||'';
+  const iso=textoParaISO(t);
+  if(iso){ ev.preventDefault(); el.value=isoParaBR(iso); delete el.dataset.velhaOk; }
+}
+// Aceita 15/08/2026, 15/8/26, 15-08-2026, 15.08.2026, 15082026 e 2026-08-15.
+function textoParaISO(t){
+  const s=String(t||'').trim();
+  let d,m,y,r;
+  if((r=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))){ [,y,m,d]=r; }
+  else if((r=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/))){ [,d,m,y]=r; }
+  else if((r=s.match(/^(\d{2})(\d{2})(\d{4})$/))){ [,d,m,y]=r; }
+  else return null;
+  if(y.length===2) y='20'+y;
+  const dt=new Date(Date.UTC(+y,+m-1,+d));
+  if(dt.getUTCFullYear()!==+y || dt.getUTCMonth()!==+m-1 || dt.getUTCDate()!==+d) return null;
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+// Data no futuro: bloqueia. Mais de 3 anos atrás: avisa e pede o segundo toque
+// (pode ser certo, mas quase sempre é ano digitado errado).
+function lerData(id,opts){
+  const el=$(id); const t=el?el.value.trim():'';
+  if(!t) return (opts&&opts.vazioOk) ? {ok:true,iso:null} : {ok:false,erro:'Coloque o dia em que o gado chegou, por exemplo 15/08/2026.'};
+  const iso=textoParaISO(t);
+  if(!iso) return {ok:false,erro:`Não entendi a data "${esc(t)}". Escreva dia, mês e ano, por exemplo 15/08/2026, ou toque no calendário.`};
+  if(iso>hoje()) return {ok:false,erro:`A data ${isoParaBR(iso)} é depois de hoje. Coloque o dia em que o gado já chegou.`};
+  if(iso<addDias(hoje(),-3*365) && el.dataset.velhaOk!=='1'){
+    el.dataset.velhaOk='1';
+    return {ok:false,erro:`A data ${isoParaBR(iso)} é de mais de 3 anos atrás. Está certa? Se estiver, toque no botão de novo. Se não, corrija o ano.`};
+  }
+  return {ok:true,iso};
 }
 function parseDataCell(v){
   if(v==null||v==='') return null;
@@ -5324,13 +5610,16 @@ const TOUR_PASSOS=[
     titulo:'Como usar o Certo Agro', texto:'Veja o vídeo com tudo, do lote ao painel. Depois eu te mostro onde tocar, passo a passo.'},
   {id:'criar', n:1, alvo:'#btn-criar-lote', painel:true, video:'novo-lote', espera:'novo-lote',
     titulo:'Seu primeiro lote', texto:'Toque aqui para cadastrar seu primeiro lote.'},
-  {id:'campos', n:2, alvo:'#nl-basicos', video:'novo-lote', proximo:true,
+  // livre:true (11/12/2026) = passo dentro do formulário: o resto da tela continua
+  // tocável, o Tab não fica preso e, quando a pessoa toca num campo, o balão
+  // encolhe para o topo. Antes o tutorial travava o formulário (auditoria).
+  {id:'campos', n:2, alvo:'#nl-basicos', video:'novo-lote', proximo:true, livre:true,
     titulo:'O básico do lote', texto:'Coloque o nome, quantas cabeças, o peso e o dia em que o gado chegou. Não sabe o número certo? Coloque no olho, dá para corrigir depois.'},
-  {id:'compra', n:2, alvo:'#nl-compra-grupo', proximo:true,
+  {id:'compra', n:2, alvo:'#nl-compra-grupo', proximo:true, livre:true,
     titulo:'Quanto pagou', texto:'Com esse valor o app mostra quanto sobra. Não sabe agora? Deixe em branco e coloque depois.'},
-  {id:'criar-btn', n:2, alvo:'#nl-criar', espera:'lote-criado',
+  {id:'criar-btn', n:2, alvo:'#nl-criar', espera:'lote-criado', livre:true,
     titulo:'Agora é só cadastrar', texto:'Toque em <b>Cadastrar lote</b>.'},
-  {id:'corrigir', n:2, alvo:'#nl-card', espera:'lote-criado', desvio:true,
+  {id:'corrigir', n:2, alvo:'#nl-card', espera:'lote-criado', desvio:true, livre:true,
     titulo:'Falta um detalhe', texto:''},
   {id:'valor', n:3, alvo:'#lote-hero', proximo:true, titulo:'', texto:''},
   // `abre`: o passo abre sozinho o formulário do botão (Pesei / Gastei) ou o "Ver mais" do lote.
@@ -5466,6 +5755,7 @@ function tourMostrar(){
     TOUR.raf=requestAnimationFrame(laco);
   }
   TOUR.geom='';
+  c.classList.remove('coach-recolhido');
   tourPosicionar();
   try{ $('coach-balao').focus({preventScroll:true}); }catch(e){ $('coach-balao').focus(); }
 }
@@ -5493,11 +5783,15 @@ function tourPosicionar(){
     return;
   }
   TOUR.sumiu=0;
+  const coach=$('coach');
+  coach.classList.toggle('coach-livre',!!p.livre);
+  if(!p.livre) coach.classList.remove('coach-recolhido');
+  const recolhido=coach.classList.contains('coach-recolhido');
   const r=el.getBoundingClientRect();
   const vw=document.documentElement.clientWidth, vh=window.innerHeight, pad=6;
   const L=Math.max(2,r.left-pad), T=r.top-pad, R=Math.min(vw-2,r.right+pad), B=r.bottom+pad;
   const bal=$('coach-balao');
-  const geom=[L,T,R,B,vw,vh,bal.offsetHeight].map(Math.round).join(',');
+  const geom=[L,T,R,B,vw,vh,bal.offsetHeight,recolhido?1:0].map(Math.round).join(',');
   if(geom===TOUR.geom) return;
   TOUR.geom=geom;
   const px=n=>Math.round(n)+'px';
@@ -5512,7 +5806,8 @@ function tourPosicionar(){
   // Balão: embaixo do alvo, ou em cima, ou preso no rodapé da tela (alvo grande).
   const bw=bal.offsetWidth, bh=bal.offsetHeight, m=12;
   let top;
-  if(vh-B>=bh+m) top=B+m;
+  if(recolhido) top=8; // pessoa digitando: balão pequeno lá em cima, longe do teclado
+  else if(vh-B>=bh+m) top=B+m;
   else if(T>=bh+m) top=T-m-bh;
   else top=vh-bh-8;
   top=Math.min(Math.max(8,top),Math.max(8,vh-bh-8));
@@ -5572,8 +5867,9 @@ document.addEventListener('keydown',(e)=>{
   if(!TOUR.aberto) return;
   if(e.key==='Escape'){ e.preventDefault(); const p=tourPasso(); if(p && p.concluir) tourConcluir(); else tourPular(); return; }
   if(e.key!=='Tab') return;
-  // Tab circula só entre o balão e o alvo aceso.
-  const p=tourPasso(); const alvo=p && document.querySelector(p.alvo);
+  // Tab circula só entre o balão e o alvo aceso (menos nos passos do formulário).
+  const p=tourPasso(); if(p && p.livre) return;
+  const alvo=p && document.querySelector(p.alvo);
   const sel='button,[href],input,select,textarea,iframe,summary,[tabindex]:not([tabindex="-1"])';
   const foc=[...$('coach-balao').querySelectorAll(sel), ...(alvo?(alvo.matches(sel)?[alvo]:[...alvo.querySelectorAll(sel)]):[])]
     .filter(el=>!el.disabled && el.getClientRects().length);
@@ -5583,6 +5879,16 @@ document.addEventListener('keydown',(e)=>{
   const prox=at<0 ? 0 : (at+(e.shiftKey?-1:1)+foc.length)%foc.length;
   foc[prox].focus();
 });
+// Passo do formulário (livre): tocou num campo, o balão encolhe e sobe; tocou no
+// balão, ele volta inteiro.
+document.addEventListener('focusin',(e)=>{
+  if(!TOUR.aberto) return;
+  const p=tourPasso(); if(!p || !p.livre) return;
+  const bal=$('coach-balao'), t=e.target;
+  if(bal.contains(t)){ return; }
+  if(t.matches && t.matches('input,select,textarea')){ $('coach').classList.add('coach-recolhido'); TOUR.geom=''; }
+});
+(function(){ const bal=document.getElementById('coach-balao'); if(bal) bal.addEventListener('click',()=>{ const c=$('coach'); if(c.classList.contains('coach-recolhido')){ c.classList.remove('coach-recolhido'); TOUR.geom=''; } }); })();
 // Cartão da Ajuda: lista os tutoriais e reabre o tour (só dono).
 function tutoriaisAjudaHTML(){
   if(ehEquipe()) return '';
@@ -5800,10 +6106,16 @@ function instalarCorpoHTML(tipo, idQR){
 const INSTALAR_TITULO = '📲 Instale o Certo Agro no seu celular';
 const INSTALAR_SUB = 'Vira um ícone na tela, igual aplicativo. Abre direto no curral, sem procurar site e sem loja.';
 
+// 11/12/2026 (auditoria do teste): o convite de instalar não aparece mais no
+// primeiro acesso (tela de entrada e boas-vindas). Ele só aparece depois do
+// primeiro lote, na faixa do Início e no convite (atualizarFaixaInstalar /
+// convitePodeAbrir). O link discreto "Instalar aplicativo" no rodapé da tela de
+// entrada e o item em Conta continuam para quem quiser.
+var INSTALAR_NO_PRIMEIRO_ACESSO = false; // var (e não const): pode ser lido antes desta linha rodar
 function renderInstalarBoasVindas(){
   const el = $('bv-instalar'); if(!el) return;
   const tipo = ambienteInstalar();
-  if(instalarJaFeito(tipo)){ el.innerHTML=''; return; }
+  if(!INSTALAR_NO_PRIMEIRO_ACESSO || instalarJaFeito(tipo)){ el.innerHTML=''; return; }
   el.innerHTML = `<div class="card instalar-card">
       <h4>${INSTALAR_TITULO}</h4>
       <p class="mut">${INSTALAR_SUB}</p>
@@ -5849,7 +6161,7 @@ function atualizarFaixaInstalar(noDash){
 function atualizarFaixaInstalarLogin(naLogin){
   INSTALAR_NA_LOGIN = !!naLogin;
   const el = $('instalar-login'); if(!el) return;
-  if(!INSTALAR_NA_LOGIN){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  if(!INSTALAR_NA_LOGIN || !INSTALAR_NO_PRIMEIRO_ACESSO){ el.classList.add('hidden'); el.innerHTML=''; return; }
   montarFaixaInstalar(el,'qr-login');
 }
 function alternarFaixaInstalar(){
@@ -5968,7 +6280,7 @@ function convitePodeAbrir(){
   const tipo = ambienteInstalar();
   if(instalarJaFeito(tipo) || instalarAdiado()) return false;
   const tela = telaAtualId();
-  if(tela === 'scr-login'){ if(loginPreenchido()) return false; }
+  if(tela === 'scr-login'){ if(!INSTALAR_NO_PRIMEIRO_ACESSO || loginPreenchido()) return false; }
   else if(tela === 'scr-app'){ if(viewAtual() !== 'dash' || INICIO_SEM_LOTE!==false) return false; } // sem lote: nada abre por cima do primeiro botão
   else return false;
   return !campoEmFoco() && !outroDialogoAberto() && PWA_OCUPADO === 0;
@@ -6160,7 +6472,8 @@ atualizarOffline();
 agendarConvite();
 
 // ---------- start ----------
-setAuthTab('entrar');
+guardarCalcDaUrl();
+setAuthTab(abaInicialAuth());
 boot();
 </script>
 </body>
