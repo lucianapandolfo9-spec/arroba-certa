@@ -11,8 +11,10 @@
 
   // ---------- links para o app, com UTMs ----------
   function appUrl(extras) { return '/' + T.utmsQuery(extras); }
+  // "Testar gratis" abre o app direto na aba "Criar conta" (criar=1); o "Entrar"
+  // do topo abre na aba "Entrar" (entrar=1), mesmo vindo de anuncio com utm_.
   Array.prototype.forEach.call(document.querySelectorAll('a[data-app]'), function (a) {
-    a.setAttribute('href', appUrl());
+    a.setAttribute('href', appUrl(a.hasAttribute('data-teste') ? { criar: '1' } : { entrar: '1' }));
   });
   Array.prototype.forEach.call(document.querySelectorAll('a[data-teste]'), function (a) {
     a.addEventListener('click', function () {
@@ -92,10 +94,10 @@
     m.className = r.margem < 0 ? 'neg' : '';
 
     // Botao "Salvar esse lote no meu app": numeros como parametros da URL do app.
-    // O app ainda ignora estes parametros (ver README da entrega).
+    // O app guarda estes numeros e abre o primeiro lote ja preenchido (11/12/2026).
     var v = function (c) { return String(C.parseNumero(entrada[c])); };
     $('salvar-lote').setAttribute('href', appUrl({
-      origem: 'calculadora',
+      criar: '1', origem: 'calculadora',
       calc_pesoEntrada: v('pesoEntrada'), calc_pesoSaida: v('pesoSaida'), calc_dias: v('dias'),
       calc_custoDia: v('custoDia'), calc_custoCompra: v('custoCompra'),
       calc_precoArroba: v('precoArroba'), calc_rendimento: v('rendimento')
@@ -166,7 +168,11 @@
     ul.hidden = false;
     var d = String(data).slice(0, 10).split('-');
     var dataBr = d[2] + '/' + d[1] + '/' + d[0];
-    $('cot-fonte').textContent = 'Cotação de ' + dataBr + ' · ' + (validas[0].fonte || 'Scot Consultoria') + '. Média das praças de cada estado. AL é a referência mais perto de PE.';
+    // Titulo e rodape seguem o que veio de verdade (11/12/2026): antes o titulo dizia
+    // "6 praças" fixo e o rodape falava de AL mesmo quando AL nao vinha na lista.
+    var temAL = validas.some(function (r) { return String(r.praca || '').toUpperCase().indexOf('AL') !== -1; });
+    $('cot-titulo').textContent = 'A @ hoje, em ' + validas.length + ' praças';
+    $('cot-fonte').textContent = 'Cotação de ' + dataBr + ' · ' + (validas[0].fonte || 'Scot Consultoria') + '. Média das praças de cada estado.' + (temAL ? ' AL é a referência mais perto de PE.' : '');
 
     // Pre-preenche a @ do calculo: media das praças, com atalho para cada uma.
     var soma = 0;
