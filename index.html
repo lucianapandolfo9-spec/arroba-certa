@@ -6324,7 +6324,8 @@ var INSTALAR_NO_PRIMEIRO_ACESSO = false; // var (e não const): pode ser lido an
 function renderInstalarBoasVindas(){
   const el = $('bv-instalar'); if(!el) return;
   const tipo = ambienteInstalar();
-  if(!INSTALAR_NO_PRIMEIRO_ACESSO || instalarJaFeito(tipo)){ el.innerHTML=''; return; }
+  // Visitante não recebe convite de instalar: no iPhone o app instalado não enxerga a sessão do Safari e ele perderia o que lançou.
+  if(EH_VISITANTE || !INSTALAR_NO_PRIMEIRO_ACESSO || instalarJaFeito(tipo)){ el.innerHTML=''; return; }
   el.innerHTML = `<div class="card instalar-card">
       <h4>${INSTALAR_TITULO}</h4>
       <p class="mut">${INSTALAR_SUB}</p>
@@ -6363,7 +6364,7 @@ function atualizarFaixaInstalar(noDash){
   const el = $('instalar-banner'); if(!el) return;
   // App simples: enquanto o dono não tem lote (ou ainda não sabemos), a faixa
   // fica de fora. Instalar continua em Conta e na tela de entrada.
-  if(!INSTALAR_NO_DASH || INICIO_SEM_LOTE!==false){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  if(EH_VISITANTE || !INSTALAR_NO_DASH || INICIO_SEM_LOTE!==false){ el.classList.add('hidden'); el.innerHTML=''; return; }
   montarFaixaInstalar(el,'qr-faixa');
 }
 // Tela de login = primeira abertura de quem ainda não tem conta/sessão.
@@ -6485,7 +6486,7 @@ function loginPreenchido(){
   return !!((e && e.value.trim()) || (p && p.value));
 }
 function convitePodeAbrir(){
-  if(PWA_MODAL_ABERTO || PWA_CONVITE_VISTO || !navigator.onLine) return false;
+  if(EH_VISITANTE || PWA_MODAL_ABERTO || PWA_CONVITE_VISTO || !navigator.onLine) return false;
   const tipo = ambienteInstalar();
   if(instalarJaFeito(tipo) || instalarAdiado()) return false;
   const tela = telaAtualId();
