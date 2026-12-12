@@ -6,14 +6,14 @@
      app desenha até a borda; as margens seguras ficam com env(safe-area-*) no CSS. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Certo Agro — Gestão de pecuária de corte: custo da @ e lucro por lote</title>
-<meta name="description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias." />
+<meta name="description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias." />
 <meta name="robots" content="index,follow" />
 <link rel="canonical" href="https://certoagro.com.br/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Certo Agro" />
 <meta property="og:locale" content="pt_BR" />
 <meta property="og:title" content="Certo Agro — Gestão de pecuária de corte: custo da @ e lucro por lote" />
-<meta property="og:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias." />
+<meta property="og:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias." />
 <meta property="og:url" content="https://certoagro.com.br/" />
 <meta property="og:image" content="https://certoagro.com.br/assets/og-image.png" />
 <meta property="og:image:width" content="1200" />
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="Certo Agro — gestão de pecuária de corte" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Certo Agro — Gestão de pecuária de corte: custo da @ e lucro por lote" />
-<meta name="twitter:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias." />
+<meta name="twitter:description" content="Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias." />
 <meta name="twitter:image" content="https://certoagro.com.br/assets/og-image.png" />
 <meta name="theme-color" content="#112A1E" />
 
@@ -55,7 +55,7 @@
    "applicationCategory": "BusinessApplication",
    "operatingSystem": "Web",
    "inLanguage": "pt-BR",
-   "description": "Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 15 dias.",
+   "description": "Sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @ por praça. Teste grátis por 30 dias.",
    "publisher": {
     "@id": "https://certoagro.com.br/#org"
    }
@@ -238,6 +238,12 @@
   .pagamento-resumo{background:var(--verde-suave);border-radius:14px;padding:14px;margin:14px 0}
   .trial-banner{padding:12px 32px 0}
   .trial-banner .msg{margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  /* Modo visitante (12/12/2026): faixa fixa no pé da tela, sempre à vista. */
+  .visitante-faixa{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--verde);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.35;text-align:center}
+  .visitante-faixa strong{display:block;font-size:16px}
+  .visitante-faixa .btn{width:auto;margin:0;background:var(--dourado);color:#1b1b1b;min-height:44px;padding:0 20px;font-weight:800}
+  #scr-app.com-visitante{padding-bottom:110px}
+  .visitante-entrada{margin-bottom:4px}
   @media(max-width:980px){
     .wrap{padding:20px}
     .quote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -261,7 +267,7 @@
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);
     background:var(--verde);z-index:100;pointer-events:none}
   header.top{padding-top:env(safe-area-inset-top,0px)}
-  #scr-login,#scr-faz,#scr-boasvindas,#scr-nova-senha,#scr-sem-acesso{margin-top:env(safe-area-inset-top,0px)}
+  #scr-login,#scr-faz,#scr-boasvindas,#scr-nova-senha,#scr-sem-acesso,#scr-virar-conta{margin-top:env(safe-area-inset-top,0px)}
   .fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 
   /* ---------- convite pra instalar no celular (06/10/2026) ---------- */
@@ -545,12 +551,18 @@
   <!-- Convite da equipe pendente (entrega 2) — preenchido por atualizarFaixaConviteLogin() -->
   <div id="convite-login" class="msg ok hidden" style="font-size:15px;line-height:1.45"></div>
   <div class="card">
+    <!-- Modo visitante (12/12/2026): entra e usa sem e-mail nem senha, até LIMITE_VISITANTE cabeças. -->
+    <div id="visitante-entrada" class="visitante-entrada">
+      <button class="btn" id="btn-visitante" onclick="entrarComoVisitante()">Entrar sem cadastro</button>
+      <div class="mut center" style="font-size:13px;margin-top:6px;line-height:1.4">Experimente agora, sem e-mail e sem senha, com até 20 cabeças. Quando gostar, crie a conta e ganhe 30 dias grátis.</div>
+      <div class="mut center" style="margin:14px 0;font-size:13px">ou entre com sua conta</div>
+    </div>
     <button class="btn sec" onclick="entrarComGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px">
       <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.9c1.7-1.57 2.7-3.87 2.7-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.27c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.34C2.47 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.69c-.18-.54-.28-1.1-.28-1.69s.1-1.15.28-1.69V4.97H.98A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.47 2.02.98 4.97l2.97 2.34C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
       Entrar com Google
     </button>
     <div class="mut center" style="margin:14px 0;font-size:13px">ou</div>
-    <div id="criar-aviso" class="criar-aviso hidden"><b>15 dias grátis, sem cartão.</b> Crie sua conta com e-mail e senha ou com o Google. Leva menos de 1 minuto.</div>
+    <div id="criar-aviso" class="criar-aviso hidden"><b>30 dias grátis, sem cartão.</b> Crie sua conta com e-mail e senha ou com o Google. Leva menos de 1 minuto.</div>
     <div class="tabs">
       <button id="tab-entrar" class="on" onclick="setAuthTab('entrar')">Entrar</button>
       <button id="tab-criar" onclick="setAuthTab('criar')">Criar conta</button>
@@ -578,7 +590,7 @@
       <img src="assets/logo-simbolo.png" alt="" style="height:40px" />
       <span style="font-weight:800;font-size:22px;letter-spacing:-.5px"><span style="color:var(--verde)">Certo</span> <span style="color:var(--dourado)">Agro</span></span>
     </div>
-    <p class="mut" style="margin-top:10px">Criar uma senha nova</p>
+    <p class="mut" style="margin-top:10px" id="ns-titulo">Criar uma senha nova</p>
   </div>
   <div class="card">
     <label>Nova senha</label>
@@ -587,6 +599,29 @@
     <input id="ns-senha2" type="password" placeholder="igual à de cima" autocomplete="new-password" />
     <div id="ns-msg"></div>
     <button class="btn" style="margin-top:16px" onclick="salvarNovaSenha()">Salvar senha nova</button>
+    <button class="btn ghost hidden" id="ns-depois" style="width:100%;margin-top:10px" onclick="pularCriarSenha()">Agora não</button>
+  </div>
+</div>
+
+<!-- ================= VISITANTE → CONTA (12/12/2026) ================= -->
+<div id="scr-virar-conta" class="wrap hidden" style="padding-top:40px">
+  <div class="center" style="margin-bottom:8px">
+    <div class="logo" style="font-size:22px">Crie sua conta 🐂</div>
+    <p class="mut" style="margin-top:8px">Ganhe <b>30 dias grátis</b>, sem cartão. Tudo o que você já lançou vai junto.</p>
+  </div>
+  <div class="card" style="max-width:480px;margin:0 auto">
+    <div id="vc-motivo"></div>
+    <button class="btn sec" onclick="virarContaGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.9c1.7-1.57 2.7-3.87 2.7-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.27c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.34C2.47 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.69c-.18-.54-.28-1.1-.28-1.69s.1-1.15.28-1.69V4.97H.98A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.47 2.02.98 4.97l2.97 2.34C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
+      Continuar com Google
+    </button>
+    <div class="mut center" style="margin:14px 0;font-size:13px">ou com seu e-mail</div>
+    <label for="vc-email">E-mail</label>
+    <input id="vc-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" />
+    <div class="mut" style="font-size:12px;margin-top:2px">Depois você cria a senha. Se pedirmos confirmação, o link chega neste e-mail.</div>
+    <div id="vc-msg"></div>
+    <button class="btn" id="btn-virar-conta" style="margin-top:16px" onclick="virarContaEmail()">Criar conta</button>
+    <button class="btn ghost" style="width:100%;margin-top:10px" onclick="voltarDoVirarConta()">← Voltar e continuar sem cadastro</button>
   </div>
 </div>
 
@@ -610,6 +645,7 @@
   <div id="trial-banner" class="wrap trial-banner hidden"></div>
   <div id="limite-banner" class="wrap trial-banner hidden"></div>
   <div id="instalar-banner" class="wrap trial-banner instalar-faixa hidden"></div>
+  <div id="visitante-faixa" class="visitante-faixa hidden" role="region" aria-label="Criar conta"></div>
   <div id="modo-leitura-banner" class="wrap hidden" style="padding:12px 32px 0">
     <div id="ml-dono" class="msg err" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <span><strong>Seu período de teste terminou.</strong> Seus dados continuam disponíveis para consulta, mas novos lançamentos e alterações estão bloqueados.</span>
@@ -665,8 +701,8 @@
     </select>
     <div class="mut" style="font-size:12px;margin-top:2px">Nossa fonte (Scot Consultoria) publica só essas praças. Em Pernambuco e vizinhos, use AL (é a praça mais perto). Fora delas, escolha a mais próxima, mas atenção: aí o número é referência de OUTRO estado, e a @ varia bastante entre eles. Quem manda no seu cálculo é o preço real que você negocia, que dá pra informar em cada lote.</div>
     <label for="f-area">Área em hectares (se quiser)</label><input id="f-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 500 (pode deixar em branco)" />
-    <label for="f-tel">WhatsApp</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" oninput="mascaraTel(this);telAoVivo('f-tel','faz-msg')" onblur="telAoSair('f-tel','faz-msg')" />
-    <div class="mut" style="font-size:12px;margin-top:2px">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>
+    <label for="f-tel" id="f-tel-label">WhatsApp</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" oninput="mascaraTel(this);telAoVivo('f-tel','faz-msg')" onblur="telAoSair('f-tel','faz-msg')" />
+    <div class="mut" style="font-size:12px;margin-top:2px" id="f-tel-dica">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>
     <div id="faz-msg"></div>
     <button class="btn" id="btn-criar-faz" style="margin-top:16px" onclick="criarFazenda()">Criar fazenda</button>
     <button id="faz-voltar" type="button" class="btn ghost hidden" style="width:100%;margin-top:10px" onclick="voltarDoCadastroFazenda()">← Voltar para a fazenda onde eu trabalho</button>
@@ -675,18 +711,18 @@
 
 <!-- ================= BOAS-VINDAS (TRIAL) ================= -->
 <div id="scr-boasvindas" class="wrap hidden" style="padding-top:40px">
-  <div class="center"><div class="logo" style="font-size:24px">Seu teste começou! 🐂</div></div>
+  <div class="center"><div class="logo" style="font-size:24px" id="bv-titulo">Seu teste começou! 🐂</div></div>
   <div class="card" style="max-width:480px;margin:0 auto">
     <p id="bv-prazo" style="font-weight:700;font-size:16px;text-align:center;margin-bottom:4px"></p>
-    <p class="mut" style="text-align:center;margin-bottom:18px">Não pedimos cartão.</p>
+    <p class="mut" style="text-align:center;margin-bottom:18px" id="bv-sub">Não pedimos cartão.</p>
     <ul style="margin:0 0 18px;padding-left:20px;line-height:1.7">
       <li>Em 2 minutos você vê o valor do seu lote; em alguns dias, o custo da sua @</li>
       <li>Comece com o nome do lote, quantas cabeças e o peso médio</li>
       <li>Depois, lance os custos que já estão no seu caderno</li>
     </ul>
-    <p class="mut" style="font-size:13px;margin-bottom:18px">Quando o teste acabar, seus dados continuam salvos e visíveis. Pra seguir lançando, é só escolher um plano.</p>
+    <p class="mut" style="font-size:13px;margin-bottom:18px" id="bv-fim">Quando o teste acabar, seus dados continuam salvos e visíveis. Pra seguir lançando, é só escolher um plano.</p>
     <button class="btn" onclick="fecharBoasVindas()">Começar a usar</button>
-    <div style="text-align:center;margin-top:12px"><a href="#" onclick="verPlanosDoBoasVindas();return false;" class="mut" style="font-size:13px">Ver os planos</a></div>
+    <div style="text-align:center;margin-top:12px"><a href="#" id="bv-link" onclick="verPlanosDoBoasVindas();return false;" class="mut" style="font-size:13px">Ver os planos</a></div>
   </div>
   <!-- Convite pra instalar no celular — preenchido por renderInstalarBoasVindas() -->
   <div id="bv-instalar" style="max-width:480px;margin:0 auto"></div>
@@ -771,7 +807,14 @@ const CHAVE_CONVITE_EQUIPE = 'ca:convite-equipe:v1';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 // Medicao com consentimento (assets/track.js). Sem faixa aqui: so rastreia quem aceitou na landing (/lp/).
 if(window.CertoTrack) CertoTrack.init();
-const DIAS_TRIAL = 15; // espelho de public.assinatura_em_modo_leitura (banco): 15 dias desde 12/10/2026 (era 7)
+// Modo visitante (12/12/2026): quem entra "sem cadastro" é um usuário anônimo do
+// Supabase (is_anonymous). Usa o app de verdade, até LIMITE_VISITANTE cabeças
+// ativas. O banco tem o mesmo teto (public.limite_visitante(), erro P1010) e só
+// 1 fazenda (P1011). Ao criar a conta, os dados ficam (é o MESMO usuário) e o
+// banco recomeça os 30 dias a partir daquele dia. Mudar o teto: aqui E no banco.
+const LIMITE_VISITANTE = 20;
+let EH_VISITANTE = false, MODO_CRIAR_SENHA = false, SENHA_ADIADA = false;
+const DIAS_TRIAL = 30; // espelho de public.assinatura_em_modo_leitura (banco): 30 dias desde 12/12/2026 (era 15 desde 12/10, antes 7). O prazo conta da criação da conta; quem entra sem cadastro recomeça os 30 dias quando cria a conta.
 // Chip COMERCIAL do Certo Agro (celular dedicado da empresa). Subiu pro bloco
 // de config em 02/10/2026 porque DUAS telas usam: "Minha conta → falar com a
 // gente" e a tela "sem acesso". Antes a tela sem-acesso tinha o número
@@ -872,7 +915,7 @@ function areaParaCampo(v){
 }
 const show = id => $(id).classList.remove('hidden');
 const hide = id => $(id).classList.add('hidden');
-function screen(s){['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-convite'].forEach(hide);show(s);
+function screen(s){['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-convite','scr-virar-conta'].forEach(hide);show(s);
   fecharMenu(false); // o menu nunca fica aberto por cima de outra tela
   if(s==='scr-login') atualizarFaixaConviteLogin();
   // Primeira visita: o aviso de instalar já aparece na tela de login.
@@ -1054,6 +1097,8 @@ async function reenviarConfirmacao(){
   msg('confirmar-msg',`Mandamos de novo para ${esc(email)}. Olhe também no spam.`,'ok');
 }
 async function logout(){
+  // Visitante não tem como entrar de novo: sair apaga o acesso ao que lançou.
+  if(EH_VISITANTE && !confirm('Você está usando sem cadastro. Se sair agora, não vai conseguir voltar ao que lançou. Para guardar, toque em Cancelar e depois em "Criar conta". Sair mesmo assim?')) return;
   BOOT_ULTIMO_USER_ID=null;
   if(TOUR.aberto) tourEncerrar();
   // Celular compartilhado: não deixa a lista de fazendas do anterior na memória.
@@ -1064,10 +1109,120 @@ async function logout(){
   limparContatos(); limparCompras();
   const cb=$('convite-banner'); if(cb){ cb.classList.add('hidden'); cb.innerHTML=''; }
   const barra=$('faz-barra'); if(barra){ barra.classList.add('hidden'); barra.innerHTML=''; }
+  EH_VISITANTE=false; MODO_CRIAR_SENHA=false; SENHA_ADIADA=false; renderFaixaVisitante();
   await db.auth.signOut(); screen('scr-login');
 }
 async function entrarComGoogle(){
   await db.auth.signInWithOAuth({provider:'google', options:{redirectTo: window.location.origin + window.location.pathname}});
+}
+
+// ---------- modo visitante (12/12/2026) ----------
+// Precisa no painel do Supabase: Authentication → "Allow anonymous sign-ins" ligado.
+// Sem isso, o botão avisa e manda criar a conta (nada quebra).
+async function entrarComoVisitante(){
+  const btn=$('btn-visitante');
+  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
+  msg('login-msg','');
+  try{
+    const {error}=await db.auth.signInAnonymously({options:{data: window.CertoTrack ? CertoTrack.utmsCadastro() : {}}});
+    if(error) throw error;
+    // O SIGNED_IN abre o app sozinho (cadastro da fazenda).
+  }catch(e){
+    const m=String(e?.message||'');
+    // "Database error saving new user" = algum gatilho do banco em auth.users não
+    // aceita usuário sem e-mail. Ver a migration 20261212 (verificação 4).
+    msg('login-msg', /anonymous|Database error/i.test(m)
+      ? 'A entrada sem cadastro não está disponível agora. Crie sua conta abaixo, leva menos de 1 minuto e você ganha 30 dias grátis.'
+      : traduzErro(m));
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='Entrar sem cadastro'; }
+  }
+}
+// Link direto pra campanha/bio: certoagro.com.br/?visitante=1 já entra sem cadastro.
+async function entradaDiretaVisitante(){
+  try{ if(new URLSearchParams(location.search).get('visitante')!=='1') return; }catch(e){ return; }
+  const {data:{session}}=await db.auth.getSession();
+  if(!session) entrarComoVisitante();
+}
+// Quem já entrou neste aparelho vê o botão em segundo plano (o "Entrar" é o principal).
+function ajustarBotaoVisitante(){
+  const b=$('btn-visitante'); if(!b) return;
+  let voltou=false; try{ voltou=localStorage.getItem('certo_ja_entrou')==='1'; }catch(e){}
+  b.className = voltou ? 'btn sec' : 'btn';
+}
+function renderFaixaVisitante(){
+  const el=$('visitante-faixa'), app=$('scr-app');
+  if(!el) return;
+  if(!EH_VISITANTE){ el.classList.add('hidden'); el.innerHTML=''; app?.classList.remove('com-visitante'); return; }
+  el.innerHTML=`<span><strong>Crie sua conta e tenha 30 dias grátis.</strong>Você está usando sem cadastro, com até ${LIMITE_VISITANTE} cabeças. O que já lançou vai junto.</span>
+    <button type="button" class="btn" onclick="abrirVirarConta()">Criar conta</button>`;
+  el.classList.remove('hidden'); app?.classList.add('com-visitante');
+}
+function abrirVirarConta(motivo){
+  if(!EH_VISITANTE) return renderPagamento();
+  if(TOUR?.aberto) tourEncerrar();
+  $('vc-motivo').innerHTML = motivo ? `<div class="msg ok" style="margin-bottom:12px">${esc(motivo)}</div>` : '';
+  msg('vc-msg','');
+  screen('scr-virar-conta');
+  window.scrollTo({top:0});
+}
+function voltarDoVirarConta(){
+  screen('scr-app');
+  renderFaixaVisitante();
+}
+function marcarVirandoConta(){ try{ sessionStorage.setItem('certo_virando_conta','1'); }catch(e){} }
+// Google: liga a conta Google a ESTE usuário (mesmo id, os dados ficam).
+// Precisa no painel: Authentication → "Allow manual linking" ligado.
+async function virarContaGoogle(){
+  marcarVirandoConta();
+  const {error}=await db.auth.linkIdentity({provider:'google', options:{redirectTo: window.location.origin + window.location.pathname}});
+  if(error){
+    const m=String(error.message||'');
+    msg('vc-msg', /manual linking|linking is disabled/i.test(m)
+      ? 'Criar conta com o Google ainda não está ligado. Use seu e-mail aqui embaixo.'
+      : traduzErro(m));
+  }
+}
+// E-mail: põe o e-mail neste mesmo usuário. Com a confirmação de e-mail desligada
+// no painel, vale na hora e já pede a senha; ligada, manda o link e a senha é
+// criada quando a pessoa voltar pelo link (flag precisa_senha no user_metadata).
+async function virarContaEmail(){
+  const email=$('vc-email').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('vc-msg','Coloque um e-mail válido, por exemplo joao@gmail.com.');
+  const btn=$('btn-virar-conta');
+  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
+  marcarVirandoConta();
+  try{
+    const {data,error}=await db.auth.updateUser({email, data:{precisa_senha:true}},{emailRedirectTo: window.location.origin + window.location.pathname});
+    if(error) throw error;
+    const u=data?.user;
+    if(u && u.is_anonymous===false && u.email){
+      BOOT_ULTIMO_USER_ID=null; await boot(); return;
+    }
+    msg('vc-msg',`<b>Falta só confirmar seu e-mail.</b> Mandamos um link para <b>${esc(email)}</b>. Toque nele e volte aqui para criar a senha. Enquanto isso, pode continuar usando. Não chegou em 2 minutos? Olhe no spam.`,'ok');
+  }catch(e){
+    const m=String(e?.message||'');
+    msg('vc-msg', /already (been )?registered|already exists|email_exists/i.test(m)
+      ? 'Esse e-mail já tem conta no Certo Agro. Use outro e-mail, ou saia e entre com ele (o que você lançou sem cadastro não passa para essa conta).'
+      : traduzErro(m));
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='Criar conta'; }
+  }
+}
+function pularCriarSenha(){
+  MODO_CRIAR_SENHA=false; SENHA_ADIADA=true;
+  BOOT_ULTIMO_USER_ID=null; boot();
+}
+// Voltou do Google com erro (ex.: esse Google já tem outra conta).
+function avisoErroDaUrl(){
+  let d='';
+  try{ const h=new URLSearchParams(location.hash.replace(/^#/,'')), q=new URLSearchParams(location.search); d=q.get('error_description')||h.get('error_description')||''; }catch(e){}
+  if(!d) return;
+  history.replaceState(null,'',window.location.pathname);
+  const txt=/already linked|already exists|identity_already_exists/i.test(d)
+    ? 'Esse Google já tem conta no Certo Agro. Para guardar o que lançou sem cadastro, crie a conta com seu e-mail.'
+    : 'Não deu para criar a conta com o Google agora. Tente com seu e-mail.';
+  setTimeout(()=>{ try{ pwaToast(txt); }catch(e){} },1500);
 }
 
 // ---------- esqueci minha senha ----------
@@ -1085,9 +1240,9 @@ async function salvarNovaSenha(){
   const s1=$('ns-senha').value, s2=$('ns-senha2').value;
   if(s1.length<6) return msg('ns-msg','A senha precisa ter no mínimo 6 caracteres.');
   if(s1!==s2) return msg('ns-msg','As senhas não batem. Confere as duas.');
-  const {error}=await db.auth.updateUser({password:s1});
+  const {error}=await db.auth.updateUser({password:s1, data:{precisa_senha:false}});
   if(error) return msg('ns-msg',traduzErro(error.message));
-  MODO_RECUPERACAO=false;
+  MODO_RECUPERACAO=false; MODO_CRIAR_SENHA=false;
   history.replaceState(null,'',window.location.pathname);
   // Força reboot de verdade: sem isso, a trava de "mesmo usuário, já
   // bootado" faria esse boot() ser ignorado, e a tela nunca sairia da
@@ -1096,8 +1251,9 @@ async function salvarNovaSenha(){
   await boot();
 }
 
-db.auth.onAuthStateChange((event)=>{
+db.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY'){ MODO_RECUPERACAO=true; screen('scr-nova-senha'); return; }
+  if(event==='USER_UPDATED' && EH_VISITANTE && session?.user && session.user.is_anonymous===false){ BOOT_ULTIMO_USER_ID=null; boot(); return; }
   if(event==='SIGNED_IN'){ try{ localStorage.setItem('certo_ja_entrou','1'); }catch(e){} }
   if(event==='SIGNED_IN' && !MODO_RECUPERACAO) boot();
 });
@@ -1132,6 +1288,17 @@ async function bootReal(){
     // Supabase revalidando o token. A tela já está certa; não refaz tudo.
     return;
   }
+  EH_VISITANTE = user.is_anonymous===true;
+  // Visitante que virou conta: mede o cadastro uma vez e pede a 1ª senha.
+  let virando=false; try{ virando=sessionStorage.getItem('certo_virando_conta')==='1'; }catch(e){}
+  if(virando && !EH_VISITANTE){ try{ sessionStorage.removeItem('certo_virando_conta'); }catch(e){} if(window.CertoTrack) CertoTrack.track('CompleteRegistration'); }
+  if(!EH_VISITANTE && user.user_metadata?.precisa_senha===true && !SENHA_ADIADA){
+    MODO_CRIAR_SENHA=true;
+    $('ns-titulo').textContent='Conta criada! Agora crie sua senha para entrar de outros aparelhos.';
+    $('ns-depois')?.classList.remove('hidden');
+    screen('scr-nova-senha'); return;
+  }
+  $('ns-titulo').textContent='Criar uma senha nova'; $('ns-depois')?.classList.add('hidden');
   BOOT_ULTIMO_USER_ID = user.id;
   const {data:liberado} = await db.rpc('acesso_liberado');
   if(!liberado){
@@ -1156,6 +1323,7 @@ async function bootReal(){
   if(!FAZENDAS.length && !FAZENDAS_EQUIPE.length){
     if(CONVITE_RESULTADO && !CONVITE_RESULTADO.ok){ mostrarTelaConvite(CONVITE_RESULTADO); return; }
     $('faz-voltar')?.classList.add('hidden');
+    prepararFormFazenda();
     screen('scr-faz'); return;
   }
   FAZENDA = fazendaInicial(CONVITE_RESULTADO?.ok ? CONVITE_RESULTADO.fazendas?.[0]?.id : null);
@@ -1216,6 +1384,7 @@ function fazendaTitularLocal(){
   return ordem.find(f=>temPlano(f.id))?.id || null;
 }
 async function atualizarModoAcesso(){
+  renderFaixaVisitante();
   if(ehEquipe()) return atualizarModoAcessoEquipe();
   MODO_LEITURA=false;
   await carregarEstadoConta();
@@ -1370,6 +1539,7 @@ function mensagemErroFazenda(error){
   return esc(m||'Não consegui salvar agora. Tente de novo em instantes.');
 }
 function renderNovaFazenda(){
+  if(EH_VISITANTE) return abrirVirarConta('Sem cadastro dá para usar uma fazenda. Crie sua conta para cadastrar outras.');
   if(ehEquipe()) return novaFazendaPropria();
   setNav('conta');
   const titulo='<div class="nome" style="font-size:20px;margin:10px 0 4px">🏡 Cadastrar outra fazenda</div>';
@@ -1535,14 +1705,14 @@ function renderAvisoAcesso(estado){
   if(leituraBanner) leituraBanner.classList.toggle('hidden',!estado.modoLeitura);
   $('ml-dono')?.classList.remove('hidden'); $('ml-equipe')?.classList.add('hidden');
   if(!trialBanner) return;
-  if(!estado.trialAtivo || estado.modoLeitura){
+  if(EH_VISITANTE || !estado.trialAtivo || estado.modoLeitura){
     trialBanner.classList.add('hidden');
     trialBanner.innerHTML='';
     return;
   }
   const dias=estado.diasRestantes;
   const urgente = dias!=null && dias<=2;
-  const prazo = dias==null ? 'Você está no teste grátis de 15 dias.'
+  const prazo = dias==null ? 'Você está no teste grátis de 30 dias.'
     : urgente ? `Seu teste ${dias===0?'acaba hoje':dias===1?'acaba amanhã':'acaba em '+dias+' dias'}.`
     : `Você tem ${dias} ${dias===1?'dia':'dias'} de teste grátis.`;
   // App simples: fora da reta final a faixa é uma linha discreta (o prazo e o
@@ -1606,6 +1776,14 @@ function barraUsoPlano(){
 // inativa). Em vez de jogar o erro cru na tela, leva pra decisão: fazer upgrade.
 function tratarErroPlano(error,msgEl){
   if(!error) return false;
+  const textoErro=String(error.message||'');
+  if(error.code==='P1010' || error.code==='P1011' || /LIMITE_VISITANTE|VISITANTE_UMA_FAZENDA/.test(textoErro)){
+    const motivo = (error.code==='P1011' || /VISITANTE_UMA_FAZENDA/.test(textoErro))
+      ? 'Sem cadastro dá para usar uma fazenda.'
+      : `Sem cadastro dá para ter até ${LIMITE_VISITANTE} cabeças.`;
+    msg(msgEl,`${motivo} Crie sua conta e ganhe 30 dias grátis, sem esse limite. O que você já lançou vai junto. <button class="btn mini" style="margin-top:8px" onclick="abrirVirarConta()">Criar conta</button>`);
+    return true;
+  }
   if(error.code!=='P1001' && error.code!=='P1002') return false;
   const limpo=String(error.message||'').replace(/^.*?:\s*/,'');
   msg(msgEl,`${limpo} <button class="btn mini" style="margin-top:8px" onclick="renderPagamento()">Ver planos</button>`);
@@ -1970,7 +2148,7 @@ async function renderContaEquipe(){
       ${fazendasAtivas().length
         ? `<p class="mut" style="font-size:14px">Suas fazendas aparecem no botão do topo, junto com as da equipe.</p>
            <button type="button" class="btn sec" style="margin-top:8px;min-height:48px" onclick="trocarFazenda('${esc(fazendasAtivas()[0].id)}')">Abrir a minha fazenda</button>`
-        : `<p class="mut" style="font-size:14px">Você pode cadastrar a sua e acompanhar o seu gado, com 15 dias de teste grátis. Não muda nada na equipe.</p>
+        : `<p class="mut" style="font-size:14px">Você pode cadastrar a sua e acompanhar o seu gado, com 30 dias de teste grátis. Não muda nada na equipe.</p>
            <button type="button" class="btn sec" style="margin-top:8px;min-height:48px" onclick="novaFazendaPropria()">Cadastrar a minha fazenda</button>`}
     </div>
     <div style="height:30px"></div>`;
@@ -1982,6 +2160,11 @@ async function carregarEquipeDono(){
   EQUIPE_DADOS = error ? null : (data||{membros:[],convites:[]});
 }
 function cartaoEquipeHTML(){
+  if(EH_VISITANTE) return `<div class="card" style="max-width:560px" id="card-equipe">
+      <h3>👥 Equipe</h3>
+      <p class="mut" style="font-size:14px">Para convidar quem trabalha com você, crie sua conta primeiro.</p>
+      <button type="button" class="btn" style="margin-top:10px" onclick="abrirVirarConta()">Criar conta</button>
+    </div>`;
   if(!EQUIPE_DADOS) return ''; // banco sem a entrega 2: não mostra o cartão
   const ativas=fazendasAtivas();
   const varias=ativas.length>1;
@@ -2293,12 +2476,20 @@ function renderCotacoes(){
   for(const p of pracas) renderGraficoCotacao(p,porPraca[p].slice(0,15));
 }
 
+function prepararFormFazenda(){
+  const lb=$('f-tel-label'), dica=$('f-tel-dica');
+  if(lb) lb.textContent = EH_VISITANTE ? 'WhatsApp (se quiser)' : 'WhatsApp';
+  if(dica) dica.textContent = EH_VISITANTE
+    ? 'Pode deixar em branco agora. Se colocar, é por aqui que a gente fala com você.'
+    : 'É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.';
+}
 async function criarFazenda(){
   msg('faz-msg',''); // começa limpo: nada de aviso velho na tela
   const nome=$('f-nome').value.trim();
   if(!nome) return msg('faz-msg','Dê um nome pra fazenda.');
   const tel=$('f-tel').value.trim();
-  if(!telefoneValido(tel)) return msg('faz-msg',MSG_TEL_INVALIDO);
+  // Visitante pode deixar o WhatsApp em branco (pede-se na hora de criar a conta).
+  if(!(EH_VISITANTE && !tel) && !telefoneValido(tel)) return msg('faz-msg',MSG_TEL_INVALIDO);
   const area=lerArea('f-area');
   if(!area.ok) return msg('faz-msg',MSG_AREA_INVALIDA);
   const btn=$('btn-criar-faz');
@@ -2310,7 +2501,7 @@ async function criarFazenda(){
     area_ha:area.valor,
     // Vai como a pessoa digitou: quem normaliza é o banco
     // (crm.normaliza_telefone). Máscara no JS atrapalha quem digita no celular.
-    telefone:tel
+    telefone:tel||null
   };
   // Origem do cadastro (onboarding PR 1): vale para login Google E e-mail,
   // porque é gravada na fazenda e não no signUp. Sem UTM guardado, não manda
@@ -2332,9 +2523,23 @@ async function criarFazenda(){
 }
 function renderBoasVindas(){
   const estado=estadoAssinatura(ASSINATURA_ATUAL);
+  if(EH_VISITANTE){
+    $('bv-titulo').textContent='Pronto, pode usar! 🐂';
+    $('bv-prazo').textContent='Você está usando sem cadastro.';
+    $('bv-sub').textContent=`Dá para lançar até ${LIMITE_VISITANTE} cabeças. Crie sua conta quando quiser e ganhe 30 dias grátis, sem cartão.`;
+    $('bv-fim').textContent='Quando criar a conta, tudo o que você lançou vai junto.';
+    $('bv-link').textContent='Criar minha conta agora';
+    renderInstalarBoasVindas();
+    screen('scr-boasvindas');
+    return;
+  }
+  $('bv-titulo').textContent='Seu teste começou! 🐂';
+  $('bv-sub').textContent='Não pedimos cartão.';
+  $('bv-fim').textContent='Quando o teste acabar, seus dados continuam salvos e visíveis. Pra seguir lançando, é só escolher um plano.';
+  $('bv-link').textContent='Ver os planos';
   $('bv-prazo').textContent = estado.fimTexto
-    ? `Você tem 15 dias grátis, até ${estado.fimTexto}.`
-    : 'Você tem 15 dias grátis.';
+    ? `Você tem 30 dias grátis, até ${estado.fimTexto}.`
+    : 'Você tem 30 dias grátis.';
   renderInstalarBoasVindas();
   screen('scr-boasvindas');
 }
@@ -2346,6 +2551,7 @@ function fecharBoasVindas(){
   renderDashboard();
 }
 function verPlanosDoBoasVindas(){
+  if(EH_VISITANTE){ renderSeletorFazenda(); loadTicker(); return abrirVirarConta(); }
   renderSeletorFazenda();
   screen('scr-app');
   loadTicker();
@@ -2653,6 +2859,7 @@ async function garantirPlanosCarregados(){
 }
 async function renderPagamento(){
   if(ehEquipe()) return renderLotesEquipe(); // funcionário não vê plano, venda, simulador nem edita lote
+  if(EH_VISITANTE) return abrirVirarConta('Para escolher um plano, crie sua conta primeiro. Você ganha 30 dias grátis.');
   setNav('conta');
   await garantirPlanosCarregados();
   // ATENÇÃO — isto aqui já esteve errado e custou caro. O checkout do plano mensal
@@ -3023,6 +3230,8 @@ function renderFilaEspera(pendentes){
     const dias=Number(p.dias_esperando||0);
     const cor = dias>=14 ? 'neg' : dias>=7 ? '' : 'pos';
     const email=String(p.email||'');
+    if(!email) return `<div class="card" style="padding:12px 14px"><div class="nome" style="font-size:15px">Visitante sem cadastro</div>
+      <div class="mut" style="font-size:13px">Entrou sem e-mail há ${dias} ${dias===1?'dia':'dias'} e não criou a fazenda.</div></div>`;
     return `<div class="card" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div>
@@ -6259,7 +6468,7 @@ let PWA_MODAL_ABERTO = false, PWA_CONVITE_VISTO = false, PWA_TIMER = null, PWA_F
 let PWA_OCUPADO = 0;      // ações que escrevem em andamento (pagamento, salvar...)
 
 function telaAtualId(){
-  return ['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas'].find(id=>$(id) && !$(id).classList.contains('hidden')) || null;
+  return ['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-virar-conta'].find(id=>$(id) && !$(id).classList.contains('hidden')) || null;
 }
 function viewAtual(){
   return NAV_TELAS.find(w=>$('nav-'+w) && $('nav-'+w).classList.contains('on')) || null;
@@ -6474,7 +6683,10 @@ agendarConvite();
 // ---------- start ----------
 guardarCalcDaUrl();
 setAuthTab(abaInicialAuth());
+ajustarBotaoVisitante();
+avisoErroDaUrl();
 boot();
+entradaDiretaVisitante();
 </script>
 </body>
 </html>
