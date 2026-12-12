@@ -1110,6 +1110,7 @@ async function logout(){
   const cb=$('convite-banner'); if(cb){ cb.classList.add('hidden'); cb.innerHTML=''; }
   const barra=$('faz-barra'); if(barra){ barra.classList.add('hidden'); barra.innerHTML=''; }
   EH_VISITANTE=false; MODO_CRIAR_SENHA=false; SENHA_ADIADA=false; renderFaixaVisitante();
+  try{ localStorage.removeItem('certo_senha_adiada'); }catch(e){}
   await db.auth.signOut(); screen('scr-login');
 }
 async function entrarComGoogle(){
@@ -1211,6 +1212,8 @@ async function virarContaEmail(){
 }
 function pularCriarSenha(){
   MODO_CRIAR_SENHA=false; SENHA_ADIADA=true;
+  // Lembra neste aparelho: sem isto o pedido de senha voltava a cada recarga.
+  try{ localStorage.setItem('certo_senha_adiada','1'); }catch(e){}
   BOOT_ULTIMO_USER_ID=null; boot();
 }
 // Voltou do Google com erro (ex.: esse Google já tem outra conta).
@@ -1292,7 +1295,10 @@ async function bootReal(){
   // Visitante que virou conta: mede o cadastro uma vez e pede a 1ª senha.
   let virando=false; try{ virando=sessionStorage.getItem('certo_virando_conta')==='1'; }catch(e){}
   if(virando && !EH_VISITANTE){ try{ sessionStorage.removeItem('certo_virando_conta'); }catch(e){} if(window.CertoTrack) CertoTrack.track('CompleteRegistration'); }
-  if(!EH_VISITANTE && user.user_metadata?.precisa_senha===true && !SENHA_ADIADA){
+  try{ if(localStorage.getItem('certo_senha_adiada')==='1') SENHA_ADIADA=true; }catch(e){}
+  // Quem digitou o e-mail e depois criou a conta pelo Google entra pelo Google: não pede senha.
+  const entraPeloGoogle=(user.app_metadata?.providers||[]).includes('google');
+  if(!EH_VISITANTE && !entraPeloGoogle && user.user_metadata?.precisa_senha===true && !SENHA_ADIADA){
     MODO_CRIAR_SENHA=true;
     $('ns-titulo').textContent='Conta criada! Agora crie sua senha para entrar de outros aparelhos.';
     $('ns-depois')?.classList.remove('hidden');
