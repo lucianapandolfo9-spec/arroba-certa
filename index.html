@@ -246,6 +246,12 @@
   .visitante-faixa .vf-entrar{background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;min-height:44px;padding:0 8px;cursor:pointer}
   #scr-app.com-visitante{padding-bottom:130px}
   .visitante-entrada{margin-bottom:4px}
+  /* Dica por tela (16/12/2026): aparece uma vez em cada tela, para quem está começando. */
+  .dica-tela{display:flex;gap:12px;align-items:flex-start;background:var(--verde-suave);border-left:4px solid var(--dourado);border-radius:14px;padding:14px 16px;margin:10px 0 14px;color:var(--verde);font-size:16px;line-height:1.45}
+  .dica-tela .dica-ico{font-size:22px;line-height:1}
+  .dica-tela p{margin:0}
+  .dica-tela strong{display:block;margin-bottom:2px}
+  .dica-tela button{background:none;border:0;color:var(--verde);font-weight:800;text-decoration:underline;min-height:44px;padding:0 4px;cursor:pointer;white-space:nowrap;margin-left:auto}
   @media(max-width:980px){
     .wrap{padding:20px}
     .quote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1326,6 +1332,8 @@ async function bootReal(){
     return;
   }
   EH_VISITANTE = user.is_anonymous===true;
+  // Dicas por tela: só para quem está começando (sem cadastro ou conta de até 30 dias).
+  DICAS_ATIVAS = EH_VISITANTE || (Date.now()-new Date(user.created_at||0).getTime()) < 30*MS_DIA;
   // Aparelho de quem tem conta: sem sessão, abre o login (não uma fazenda vazia).
   if(!EH_VISITANTE){ try{ localStorage.setItem('certo_ja_entrou','1'); }catch(e){} }
   // Visitante que virou conta: mede o cadastro uma vez e pede a 1ª senha.
@@ -1406,7 +1414,7 @@ async function bootReal(){
     // toca em "Ver como funciona" (Início vazio e Ajuda).
     await renderDashboard();
     // Chegou direto: o passo a passo curto leva ao primeiro lote.
-    if(CHEGADA_DIRETA){ CHEGADA_DIRETA=false; iniciarTour('chegada'); }
+    if(CHEGADA_DIRETA){ CHEGADA_DIRETA=false; DICA_PAUSA=true; iniciarTour('chegada').finally(()=>{ DICA_PAUSA=false; }); }
   }
 }
 
@@ -6559,6 +6567,53 @@ let PWA_OCUPADO = 0;      // ações que escrevem em andamento (pagamento, salva
 function telaAtualId(){
   return ['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-virar-conta'].find(id=>$(id) && !$(id).classList.contains('hidden')) || null;
 }
+// ---------- dicas por tela (16/12/2026) ----------
+// Decisão de 12/12: tutorial curto na chegada e, depois, uma dica na primeira vez
+// em cada tela. Fica guardado no aparelho (certo_dica_<tela>) que a dica já foi vista.
+// Funcionário da equipe não vê: as telas dele são outras e ele não cuida do dinheiro.
+let DICAS_ATIVAS=false, DICA_PAUSA=false; // pausa: o tutorial da chegada está abrindo
+const DICAS_TELA={
+  dash:   {t:'Este é o Início.', x:'Aqui você vê quanto o gado vale hoje, quanto sobra em cada lote e os avisos da fazenda. Toque num lote para ver os detalhes.'},
+  lotes:  {t:'Aqui ficam os seus lotes.', x:'Lote é o grupo de animais que você cuida junto. Toque num lote para lançar peso, gasto, vacina ou venda.'},
+  lote:   {t:'O dia a dia do lote é nos botões de baixo.', x:'Pesei quando pesar o gado, Gastei para ração e remédio, Sanitário para vacinas e Vendi quando vender. Cada lançamento deixa a conta mais certa.'},
+  venda:  {t:'Antes de vender, faça a conta.', x:'O app compara vender hoje com esperar mais, usando a @ da sua praça. Depois é só salvar a venda com o peso e o preço que recebeu.'},
+  compras:{t:'Compras da fazenda.', x:'Lance aqui o que comprou, como sal, ração e remédio. Dá para dizer se foi para a fazenda toda ou para um lote.'},
+  contatos:{t:'Seus contatos num lugar só.', x:'Guarde aqui o telefone do veterinário, do comprador e dos fornecedores. Um toque e você liga ou manda mensagem.'},
+  cot:    {t:'Preço da @ do dia.', x:'Cada praça mostra o preço, a data e a fonte. Use a calculadora para ver quanto vale o seu gado com esse preço.'},
+  conta:  {t:'Minha conta.', x:'Aqui você muda os dados da fazenda, como o estado e a praça da @, e vê o seu plano.'}
+};
+function telaDaDica(){
+  const v=viewAtual();
+  if(v==='lotes'){
+    if($('fv-data')||$('card-antes-venda')) return 'venda';
+    if($('lote-hero')) return 'lote';
+    if($('nl-card')) return null; // formulário de lote novo: quem guia é o tutorial
+  }
+  return DICAS_TELA[v] ? v : null;
+}
+function dicaJaVista(tela){ try{ return localStorage.getItem('certo_dica_'+tela)==='1'; }catch(e){ return true; } }
+function mostrarDicaTela(){
+  if(!DICAS_ATIVAS || ehEquipe()) return;
+  if(DICA_PAUSA || (typeof TOUR!=='undefined' && TOUR.aberto)) return;
+  const body=$('app-body');
+  if(!body || $('scr-app')?.classList.contains('hidden') || body.querySelector('.dica-tela')) return;
+  if(/^\s*Carregando/.test(body.textContent||'')) return;
+  const tela=telaDaDica(); if(!tela || dicaJaVista(tela)) return;
+  const d=DICAS_TELA[tela];
+  try{ localStorage.setItem('certo_dica_'+tela,'1'); }catch(e){ return; }
+  const el=document.createElement('div');
+  el.className='dica-tela'; el.setAttribute('role','note');
+  el.innerHTML=`<span class="dica-ico" aria-hidden="true">💡</span><p><strong>${d.t}</strong>${d.x}</p><button type="button" onclick="this.closest('.dica-tela').remove()">Entendi</button>`;
+  const voltar=body.firstElementChild?.classList.contains('back') ? body.firstElementChild : null;
+  if(voltar) voltar.after(el); else body.prepend(el);
+}
+// Cada tela redesenha o #app-body; a dica entra quando a tela termina de carregar.
+let DICA_TIMER=null;
+function vigiarDicas(){
+  const body=$('app-body'); if(!body || !window.MutationObserver) return;
+  new MutationObserver(()=>{ clearTimeout(DICA_TIMER); DICA_TIMER=setTimeout(mostrarDicaTela,400); })
+    .observe(body,{childList:true});
+}
 function viewAtual(){
   return NAV_TELAS.find(w=>$('nav-'+w) && $('nav-'+w).classList.contains('on')) || null;
 }
@@ -6773,6 +6828,7 @@ agendarConvite();
 guardarCalcDaUrl();
 setAuthTab(abaInicialAuth());
 ajustarBotaoVisitante();
+vigiarDicas();
 avisoErroDaUrl();
 boot();
 </script>
