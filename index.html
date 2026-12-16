@@ -242,7 +242,9 @@
   .visitante-faixa{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--verde);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.35;text-align:center}
   .visitante-faixa strong{display:block;font-size:16px}
   .visitante-faixa .btn{width:auto;margin:0;background:var(--dourado);color:#1b1b1b;min-height:44px;padding:0 20px;font-weight:800}
-  #scr-app.com-visitante{padding-bottom:110px}
+  .visitante-faixa .vf-acoes{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .visitante-faixa .vf-entrar{background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;min-height:44px;padding:0 8px;cursor:pointer}
+  #scr-app.com-visitante{padding-bottom:130px}
   .visitante-entrada{margin-bottom:4px}
   @media(max-width:980px){
     .wrap{padding:20px}
@@ -683,8 +685,8 @@
 
 <!-- ================= ONBOARDING FAZENDA ================= -->
 <div id="scr-faz" class="wrap hidden" style="padding-top:40px">
-  <div class="center"><div class="logo" style="font-size:24px">Boas-vindas! 🐂</div>
-  <p class="mut">Vamos criar sua fazenda pra começar.</p></div>
+  <div class="center"><div class="logo" style="font-size:24px" id="faz-titulo">Boas-vindas! 🐂</div>
+  <p class="mut" id="faz-sub">Vamos criar sua fazenda pra começar.</p></div>
   <div class="card">
     <label>Nome da fazenda</label><input id="f-nome" placeholder="Ex: Fazenda Boa Esperança" />
     <label>Estado (UF)</label><input id="f-uf" placeholder="MS" maxlength="2" style="text-transform:uppercase" oninput="sugerirPraca('f-uf','f-praca')" />
@@ -826,6 +828,11 @@ const MS_DIA = 24*60*60*1000;
 // A Scot não publica Pernambuco: AL é a praça mais perto, mostrada como referência.
 const PRACAS = [['SP','SP'],['MS','MS'],['GO','GO'],['MG','MG'],['MT','MT'],['RJ','RJ'],['PA','PA'],['AL','AL (mais perto de PE)']];
 const PRACA_DO_ESTADO = {PE:'AL', PB:'AL', RN:'AL', SE:'AL', AL:'AL', PA:'PA'};
+// Estado pedido junto do primeiro lote (abrir direto): a praça sai do estado.
+// Fora das 8 praças da Scot vai a mais perto; a pessoa troca em "Minha conta".
+const UFS='AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+const PRACA_MAIS_PERTO = {...PRACA_DO_ESTADO, CE:'AL', PI:'AL', MA:'PA', AP:'PA', AM:'PA', RR:'PA', TO:'GO', DF:'GO', BA:'GO', ES:'MG', RO:'MT', AC:'MT', PR:'SP', SC:'SP', RS:'SP'};
+function pracaDoEstado(uf){ return PRACA_MAIS_PERTO[uf] || (PRACAS.some(r=>r[0]===uf)?uf:null); }
 function pracaNome(p){ const x=PRACAS.find(r=>r[0]===p); return x?x[1]:p; }
 function pracaOptionsHTML(sel){ return PRACAS.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join(''); }
 // Ao digitar o estado, já sugere a praça certa (o produtor pode trocar).
@@ -1098,7 +1105,7 @@ async function reenviarConfirmacao(){
 }
 async function logout(){
   // Visitante não tem como entrar de novo: sair apaga o acesso ao que lançou.
-  if(EH_VISITANTE && !confirm('Você está usando sem cadastro. Se sair agora, não vai conseguir voltar ao que lançou. Para guardar, toque em Cancelar e depois em "Criar conta". Sair mesmo assim?')) return;
+  if(EH_VISITANTE && INICIO_SEM_LOTE!==true && !confirm('Você está usando sem cadastro. Se sair agora, não vai conseguir voltar ao que lançou. Para guardar, toque em Cancelar e depois em "Criar conta". Sair mesmo assim?')) return;
   BOOT_ULTIMO_USER_ID=null;
   if(TOUR.aberto) tourEncerrar();
   // Celular compartilhado: não deixa a lista de fazendas do anterior na memória.
@@ -1139,11 +1146,32 @@ async function entrarComoVisitante(){
     if(btn){ btn.disabled=false; btn.textContent='Entrar sem cadastro'; }
   }
 }
-// Link direto pra campanha/bio: certoagro.com.br/?visitante=1 já entra sem cadastro.
-async function entradaDiretaVisitante(){
-  try{ if(new URLSearchParams(location.search).get('visitante')!=='1') return; }catch(e){ return; }
-  const {data:{session}}=await db.auth.getSession();
-  if(!session) entrarComoVisitante();
+// Abrir direto: vale para quem chega pela primeira vez neste aparelho. Fica na
+// tela de login quem pediu (?entrar=1), quem já teve conta aqui, quem tem
+// convite de equipe, quem volta de um link de e-mail/Google e robôs.
+// shortcut: cada visita nova cria um usuário anônimo no banco; limpar os sem lote
+// com uma rotina quando o volume crescer (precisa de migration).
+let ENTRADA_DIRETA_TENTADA=false, CHEGADA_DIRETA=false;
+const NOME_FAZENDA_AUTO='Minha fazenda';
+function deveEntrarDireto(){
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('entrar')==='1' || q.has('code') || q.has('error')) return false;
+    if(/access_token|error/.test(location.hash)) return false;
+    if(conviteEquipeGuardado()) return false;
+    if(localStorage.getItem('certo_ja_entrou')==='1') return false;
+    if(navigator.webdriver || /bot|crawl|spider|facebookexternalhit|lighthouse|headless/i.test(navigator.userAgent)) return false;
+  }catch(e){ return false; }
+  return true;
+}
+// A fazenda do visitante nasce sozinha; o estado é pedido junto do primeiro lote.
+async function criarFazendaVisitante(){
+  const utm=await utmsParaFazenda();
+  let {data,error}=await db.from('fazenda').insert({nome:NOME_FAZENDA_AUTO, ...utm}).select('*').single();
+  if(error && Object.keys(utm).length && /utm_/i.test(String(error.message||''))){
+    ({data,error}=await db.from('fazenda').insert({nome:NOME_FAZENDA_AUTO}).select('*').single());
+  }
+  return error ? null : data;
 }
 // Quem já entrou neste aparelho vê o botão em segundo plano (o "Entrar" é o principal).
 function ajustarBotaoVisitante(){
@@ -1156,7 +1184,8 @@ function renderFaixaVisitante(){
   if(!el) return;
   if(!EH_VISITANTE){ el.classList.add('hidden'); el.innerHTML=''; app?.classList.remove('com-visitante'); return; }
   el.innerHTML=`<span><strong>Crie sua conta e tenha 30 dias grátis.</strong>Você está usando sem cadastro, com até ${LIMITE_VISITANTE} cabeças. O que já lançou vai junto.</span>
-    <button type="button" class="btn" onclick="abrirVirarConta()">Criar conta</button>`;
+    <span class="vf-acoes"><button type="button" class="btn" onclick="abrirVirarConta()">Criar conta</button>
+    <button type="button" class="vf-entrar" onclick="logout()">Já tenho conta</button></span>`;
   el.classList.remove('hidden'); app?.classList.add('com-visitante');
 }
 function abrirVirarConta(motivo){
@@ -1257,7 +1286,6 @@ async function salvarNovaSenha(){
 db.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY'){ MODO_RECUPERACAO=true; screen('scr-nova-senha'); return; }
   if(event==='USER_UPDATED' && EH_VISITANTE && session?.user && session.user.is_anonymous===false){ BOOT_ULTIMO_USER_ID=null; boot(); return; }
-  if(event==='SIGNED_IN'){ try{ localStorage.setItem('certo_ja_entrou','1'); }catch(e){} }
   if(event==='SIGNED_IN' && !MODO_RECUPERACAO) boot();
 });
 
@@ -1284,7 +1312,13 @@ async function boot(){
 }
 async function bootReal(){
   if(MODO_RECUPERACAO){ screen('scr-nova-senha'); return; }
-  const {data:{user}} = await db.auth.getUser();
+  let {data:{user}} = await db.auth.getUser();
+  // Abrir direto (12/12/2026): quem chega sem sessão entra sem cadastro sozinho.
+  if(!user && !ENTRADA_DIRETA_TENTADA && deveEntrarDireto()){
+    ENTRADA_DIRETA_TENTADA=true;
+    const r=await db.auth.signInAnonymously({options:{data: window.CertoTrack ? CertoTrack.utmsCadastro() : {}}});
+    if(!r.error) user=r.data?.user||null;
+  }
   if(!user){ BOOT_ULTIMO_USER_ID=null; screen('scr-login'); return; }
   if(user.id===BOOT_ULTIMO_USER_ID){
     // Mesmo usuário já bootado — isso aqui é só a aba voltando ao foco e o
@@ -1292,6 +1326,8 @@ async function bootReal(){
     return;
   }
   EH_VISITANTE = user.is_anonymous===true;
+  // Aparelho de quem tem conta: sem sessão, abre o login (não uma fazenda vazia).
+  if(!EH_VISITANTE){ try{ localStorage.setItem('certo_ja_entrou','1'); }catch(e){} }
   // Visitante que virou conta: mede o cadastro uma vez e pede a 1ª senha.
   let virando=false; try{ virando=sessionStorage.getItem('certo_virando_conta')==='1'; }catch(e){}
   if(virando && !EH_VISITANTE){ try{ sessionStorage.removeItem('certo_virando_conta'); }catch(e){} if(window.CertoTrack) CertoTrack.track('CompleteRegistration'); }
@@ -1328,6 +1364,12 @@ async function bootReal(){
   FAZENDAS = faz || [];
   if(!FAZENDAS.length && !FAZENDAS_EQUIPE.length){
     if(CONVITE_RESULTADO && !CONVITE_RESULTADO.ok){ mostrarTelaConvite(CONVITE_RESULTADO); return; }
+    if(EH_VISITANTE && !CONVITE_RESULTADO){
+      const f=await criarFazendaVisitante();
+      if(f){ FAZENDAS=[f]; CHEGADA_DIRETA=true; }
+    }
+  }
+  if(!FAZENDAS.length && !FAZENDAS_EQUIPE.length){
     $('faz-voltar')?.classList.add('hidden');
     prepararFormFazenda();
     screen('scr-faz'); return;
@@ -1346,6 +1388,11 @@ async function bootReal(){
     renderBoasVindas();
     return;
   }
+  // Entrou sem cadastro e criou a conta: falta o nome da fazenda e o WhatsApp.
+  if(!EH_VISITANTE && !ehEquipe() && FAZENDA?.nome===NOME_FAZENDA_AUTO && !FAZENDA.telefone){
+    prepararFormFazenda(FAZENDA);
+    screen('scr-faz'); return;
+  }
   renderSeletorFazenda();
   screen('scr-app');
   registrarAcesso();
@@ -1358,6 +1405,8 @@ async function bootReal(){
     // App simples (09/11/2026): o tutorial não abre mais sozinho. Quem quiser
     // toca em "Ver como funciona" (Início vazio e Ajuda).
     await renderDashboard();
+    // Chegou direto: o passo a passo curto leva ao primeiro lote.
+    if(CHEGADA_DIRETA){ CHEGADA_DIRETA=false; iniciarTour('chegada'); }
   }
 }
 
@@ -2482,7 +2531,16 @@ function renderCotacoes(){
   for(const p of pracas) renderGraficoCotacao(p,porPraca[p].slice(0,15));
 }
 
-function prepararFormFazenda(){
+let FAZENDA_COMPLETAR=null; // fazenda automática do visitante, a completar (nome e WhatsApp)
+function prepararFormFazenda(completar){
+  FAZENDA_COMPLETAR=completar||null;
+  $('faz-titulo').textContent = completar ? 'Conta criada! 🐂' : 'Boas-vindas! 🐂';
+  $('faz-sub').textContent = completar ? 'Só falta o nome da fazenda e o seu WhatsApp.' : 'Vamos criar sua fazenda pra começar.';
+  $('btn-criar-faz').textContent = completar ? 'Salvar' : 'Criar fazenda';
+  if(completar){
+    $('f-nome').value=''; $('f-uf').value=completar.estado||'';
+    if(completar.praca_referencia) $('f-praca').value=completar.praca_referencia;
+  }
   const lb=$('f-tel-label'), dica=$('f-tel-dica');
   if(lb) lb.textContent = EH_VISITANTE ? 'WhatsApp (se quiser)' : 'WhatsApp';
   if(dica) dica.textContent = EH_VISITANTE
@@ -2500,7 +2558,8 @@ async function criarFazenda(){
   if(!area.ok) return msg('faz-msg',MSG_AREA_INVALIDA);
   const btn=$('btn-criar-faz');
   if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
-  const soltar=()=>{ if(btn){ btn.disabled=false; btn.textContent='Criar fazenda'; } };
+  const completar=FAZENDA_COMPLETAR;
+  const soltar=()=>{ if(btn){ btn.disabled=false; btn.textContent=completar?'Salvar':'Criar fazenda'; } };
   const dadosFazenda={
     nome, estado:$('f-uf').value.trim().toUpperCase()||null,
     praca_referencia:$('f-praca').value.trim().toUpperCase()||null,
@@ -2513,10 +2572,15 @@ async function criarFazenda(){
   // porque é gravada na fazenda e não no signUp. Sem UTM guardado, não manda
   // as chaves. Se o banco ainda não tiver as colunas utm_*, o insert falha
   // inteiro (nada gravado) e repetimos sem elas: a fazenda nunca deixa de nascer.
-  const utm=await utmsParaFazenda();
-  let {error}=await db.from('fazenda').insert({...dadosFazenda, ...utm});
-  if(error && Object.keys(utm).length && /utm_/i.test(String(error.message||''))){
-    ({error}=await db.from('fazenda').insert(dadosFazenda));
+  let error;
+  if(completar){
+    ({error}=await db.from('fazenda').update(dadosFazenda).eq('id',completar.id));
+  } else {
+    const utm=await utmsParaFazenda();
+    ({error}=await db.from('fazenda').insert({...dadosFazenda, ...utm}));
+    if(error && Object.keys(utm).length && /utm_/i.test(String(error.message||''))){
+      ({error}=await db.from('fazenda').insert(dadosFazenda));
+    }
   }
   if(error){ soltar(); return msg('faz-msg',error.message); }
   if(window.CertoTrack) CertoTrack.track('StartTrial');
@@ -3931,7 +3995,7 @@ function exemploPainelHTML(){
       <p class="mut" style="margin:12px 0 0">Exemplo só para olhar. Nada aqui é gravado. No seu lote, a @ vem da cotação da sua praça, com data e fonte.</p>
     </div>`;
   }
-  return topo+`<details class="vm" id="inicio-mais" ontoggle="exemploAbriu(this)">
+  return topo+`<details class="vm" id="inicio-mais" ontoggle="exemploAbriu(this)"${EH_VISITANTE?' open':''}>
       <summary><span>Ver mais<small>Um exemplo pronto e a planilha de lotes</small></span></summary>
       <div class="vm-corpo">${exemplo}
         <button class="btn sec" style="margin-top:10px" onclick="renderImportar()">Tenho vários lotes numa planilha</button>
@@ -5448,6 +5512,8 @@ function novoLote(){
       <div class="ajuda">É o peso do animal vivo, em média. Não pesou? Pode ser no olho.</div>
       <label for="nl-data">Em que dia o gado chegou?</label>${campoDataHTML('nl-data', hoje())}
       <div class="ajuda">Já vem com o dia de hoje. Se o gado chegou antes, escreva o dia certo (ex: 15/08/2026) ou toque no calendário: é ele que faz a conta do ganho de peso e do gasto por mês sair certa.</div>
+      ${FAZENDA?.praca_referencia?'':`<label for="nl-uf">Em que estado fica a fazenda?</label><select id="nl-uf"><option value="">Escolha o estado</option>${UFS.map(u=>`<option>${u}</option>`).join('')}</select>
+      <div class="ajuda">É para mostrar o preço da @ da praça mais perto de você. Dá para trocar depois em "Minha conta".</div>`}
       </div>
       <div id="nl-compra-grupo">
       <label for="nl-compra">Quanto você pagou por todos? (R$)</label><input id="nl-compra" type="number" inputmode="decimal" min="0" placeholder="Ex: 148000" />
@@ -5534,6 +5600,15 @@ async function salvarLote(){
   if(rend<30 || rend>65) return falha('Em "Mais detalhes", o número de quilos que viram carne está fora do normal (30 a 65). Não sabe? Deixe 53.');
   const dataNl=lerData('nl-data');
   if(!dataNl.ok) return falha(dataNl.erro);
+  const selUf=$('nl-uf');
+  if(selUf){
+    const uf=selUf.value;
+    if(!uf) return falha('Escolha o estado onde fica a fazenda.');
+    const local={estado:uf, praca_referencia:pracaDoEstado(uf)};
+    const r=await db.from('fazenda').update(local).eq('id',FAZENDA.id);
+    if(r.error) return falha(r.error.message);
+    Object.assign(FAZENDA,local); renderSeletorFazenda(); loadTicker();
+  }
   const {data:criado,error}=await db.from('lote').insert({
     fazenda_id:FAZENDA.id, nome, fase:$('nl-fase').value||'engorda', sistema:$('nl-sist').value||'pasto',
     qtd_animais:qtd, data_entrada:dataNl.iso||hoje(),
@@ -5561,6 +5636,8 @@ function baixarModelo(){
 }
 function renderImportar(){
   if(ehEquipe()) return renderLotesEquipe(); // funcionário não vê plano, venda, simulador nem edita lote
+  // Fazenda automática ainda sem estado: o primeiro lote vai pelo formulário, que pede o estado (sem praça não há preço da @).
+  if(!FAZENDA?.praca_referencia){ novoLote(); return msg('nl-msg','Cadastre o primeiro lote por aqui, para escolher o estado da fazenda. A planilha fica liberada depois.','ok'); }
   const body=$('app-body');
   body.innerHTML=`<button class="back" onclick="renderLotes()">← Voltar</button>
     <div class="card">
@@ -5862,6 +5939,7 @@ async function iniciarTour(origem){
   if(TOUR.aberto) tourEncerrar();
   registrarEvento('tour_inicio',{origem});
   TOUR.loteId=null; TOUR.loteView=null;
+  TOUR.curto = origem==='chegada'; // chegada direta: para no valor do lote e convida a criar a conta
   // Já tem lote: começa no passo 3, com o lote mais recente (ativo, se houver).
   const {data:lotes}=await db.from('vw_lote_analise').select('*').eq('fazenda_id',FAZENDA.id);
   const lista=(lotes||[]).slice().sort((a,b)=>String(b.data_inicial||'').localeCompare(String(a.data_inicial||'')));
@@ -5873,7 +5951,7 @@ async function iniciarTour(origem){
     TOUR.depoisAbertura='valor';
   } else {
     if(lista.length){ await renderDashboard(); }
-    TOUR.depoisAbertura='criar';
+    TOUR.depoisAbertura=$('nl-card')?'campos':'criar'; // veio da calculadora: o formulário já está aberto
   }
   tourIr(videoDisponivel('completo') ? 'abertura' : TOUR.depoisAbertura);
 }
@@ -5938,7 +6016,7 @@ function tourTextos(p){
 }
 function tourDesenharBalao(p){
   const t=tourTextos(p);
-  $('coach-num').textContent=p.n ? `Passo ${p.n} de ${TOUR_TOTAL}` : 'Antes de começar';
+  $('coach-num').textContent=p.n ? `Passo ${p.n} de ${TOUR.curto?3:TOUR_TOTAL}` : 'Antes de começar';
   $('coach-titulo').textContent=t.titulo;
   $('coach-texto').innerHTML=`<p>${t.texto}</p>`;
   $('coach-video').innerHTML='';
@@ -6042,6 +6120,10 @@ function tourGancho(nome,dados){
 }
 function tourAvancar(){
   if(tourPasso()?.id==='abertura') return tourIr(TOUR.depoisAbertura||'criar');
+  if(TOUR.curto && tourPasso()?.id==='valor'){
+    tourConcluir();
+    return abrirVirarConta('Guarde o que você lançou. Sem conta, se trocar de aparelho você perde. Pode voltar e continuar sem cadastro.');
+  }
   let i=TOUR.i+1;
   while(TOUR_PASSOS[i] && TOUR_PASSOS[i].desvio) i++;
   const prox=TOUR_PASSOS[i];
@@ -6693,7 +6775,6 @@ setAuthTab(abaInicialAuth());
 ajustarBotaoVisitante();
 avisoErroDaUrl();
 boot();
-entradaDiretaVisitante();
 </script>
 </body>
 </html>
