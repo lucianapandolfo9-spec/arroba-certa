@@ -5586,7 +5586,9 @@ async function ligarAvisoWhats(){
   if(!r.ok){ btn.disabled=false; btn.textContent='Quero receber no WhatsApp'; return msg('aw-msg',r.erro); }
   const card=$('aviso-whats');
   if(card) card.innerHTML=`<h3>✅ Combinado</h3>
-    <p style="font-size:16px;line-height:1.45">O preço da @ e o valor dos seus lotes vão chegar no WhatsApp <strong>${esc(telefoneBonito(tel)||tel)}</strong>. Para parar, é só responder SAIR.</p>`;
+    <p style="font-size:16px;line-height:1.45">O preço da @ e o valor dos seus lotes vão chegar no WhatsApp <strong>${esc(telefoneBonito(tel)||tel)}</strong>. Para parar, é só responder SAIR.</p>
+    <p style="font-size:15px;line-height:1.45;margin-top:10px">Para garantir que chega, mande um oi para o número do Certo Agro e salve o contato:</p>
+    <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP_SUPORTE}?text=${encodeURIComponent('Oi! Quero receber a @ e o valor do meu lote aqui no WhatsApp.')}">Mandar um oi no WhatsApp</a>`;
 }
 function avisoWhatsAgoraNao(){
   try{ localStorage.setItem(chaveAvisoAgoraNao(), String(Date.now())); }catch(e){}
