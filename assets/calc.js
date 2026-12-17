@@ -100,6 +100,21 @@
   // Dias uteis (segunda a sexta) entre a data da cotacao (AAAA-MM-DD) e hoje.
   // Conta hoje, nao conta a data da cotacao. Feriados nao entram (conservador:
   // so deixa a faixa aparecer um pouco mais). Datas em UTC para nao depender do fuso.
+  // Chegada do app: quanto vale o gado hoje. Mesma conta da vw_lote_analise:
+  // @ por cabeca = peso x rendimento / 15; valor = @ x preco x cabecas.
+  function valorRebanho(e) {
+    var rend = e.rendimento || 0.53;
+    var arrobasCab = e.peso * rend / ARROBA_KG;
+    var valor = arrobasCab * e.precoArroba * e.cabecas;
+    var temCompra = e.compra > 0;
+    return {
+      arrobasCab: arrobasCab,
+      valor: valor,
+      sobra: temCompra ? valor - e.compra : null,
+      precoMinimo: temCompra ? e.compra / (arrobasCab * e.cabecas) : null
+    };
+  }
+
   function diasUteisEntre(dataISO, hoje) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dataISO || ''));
     if (!m) return Infinity;
@@ -172,6 +187,7 @@
     MENSAGENS: MSG,
     parseNumero: parseNumero,
     calcular: calcular,
+    valorRebanho: valorRebanho,
     diasUteisEntre: diasUteisEntre,
     cotacaoFresca: cotacaoFresca
   };
