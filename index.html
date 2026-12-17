@@ -4658,25 +4658,22 @@ let SAN_FORM={fase:null, evento:null, vacina:null};
 let SAN_EXTRAS=null;
 
 // Guia de vacinação por fase do gado (conteúdo educativo — Brasil).
-// ob:true = obrigatória por lei/exportação. Aftosa segue o calendário do estado
-// (vários estados já são livre SEM vacinação — por isso não cravamos data).
+// ob:true = obrigatória por lei. Aftosa saiu da lista em 17/12/2026:
+// o Brasil é livre de aftosa SEM vacinação (OMSA, maio/2025), não há mais campanha.
 const GUIA_VACINA = {
   cria: { titulo:'Cria (nascimento ao desmame · 0 a 8 meses)', itens:[
     {n:'Clostridioses (polivalente)', q:'1ª dose a partir dos 4 meses + reforço 30 dias depois. Protege contra manqueira, gangrena, tétano, botulismo e enterotoxemia.', ob:false},
     {n:'Brucelose (B19)', q:'SÓ fêmeas, entre 3 e 8 meses, dose ÚNICA na vida. Aplicada por veterinário credenciado.', ob:true},
     {n:'Raiva', q:'Em região com morcego hematófago (endêmica), a partir dos 3 meses e reforço anual.', ob:false},
-    {n:'Febre Aftosa', q:'Conforme a campanha do seu estado/MAPA. Muitos estados já são livres SEM vacinação: confira o seu.', ob:true},
-  ], nota:'Matrizes (vacas de cria): reforço anual de clostridioses + botulismo, e vacinas reprodutivas (IBR/BVD e Leptospirose) antes da estação de monta.' },
+  ], nota:'Matrizes (vacas de cria): reforço anual de clostridioses + botulismo, e vacinas reprodutivas (IBR/BVD e Leptospirose) antes da estação de monta. Febre aftosa: o Brasil é livre sem vacinação desde 2025 e não tem mais campanha. Dúvida, fale com a defesa agropecuária do seu estado.' },
   recria: { titulo:'Recria (desmame ao boi magro · ~8 a 20 meses)', itens:[
     {n:'Clostridioses (polivalente)', q:'Reforço anual.', ob:false},
     {n:'Raiva', q:'Anual, em região endêmica (morcego hematófago).', ob:false},
-    {n:'Febre Aftosa', q:'Conforme a campanha do seu estado/MAPA.', ob:true},
-  ], nota:'Vermifugação estratégica (não é vacina) conforme a carga de vermes. Verme pesa no ganho de peso.' },
+  ], nota:'Vermifugação estratégica (não é vacina) conforme a carga de vermes. Verme pesa no ganho de peso. Febre aftosa: o Brasil é livre sem vacinação desde 2025 e não tem mais campanha. Dúvida, fale com a defesa agropecuária do seu estado.' },
   engorda: { titulo:'Engorda / Terminação (boi magro ao abate)', itens:[
-    {n:'Febre Aftosa', q:'Não perca a campanha oficial do estado: animal sem vacina em dia trava a venda.', ob:true},
     {n:'Clostridioses (polivalente)', q:'Manutenção anual, se o lote ainda não recebeu no ano.', ob:false},
     {n:'Botulismo', q:'Anual, onde há deficiência de fósforo / gado roendo osso (osteofagia).', ob:false},
-  ], nota:'Na terminação o foco é não perder campanha oficial e evitar qualquer bloqueio sanitário pra venda.' },
+  ], nota:'Antes de vender, confira as exigências sanitárias do seu estado. Febre aftosa: o Brasil é livre sem vacinação desde 2025 e não tem mais campanha. Dúvida, fale com a defesa agropecuária do seu estado.' },
 };
 // Vacinas da fase, com as obrigatórias primeiro (ordem do guia mantida dentro de cada grupo).
 function sanVacinasDaFase(fase){
@@ -5843,14 +5840,14 @@ async function utmsParaFazenda(){
 const TUTORIAIS = {
   'boas-vindas': { youtubeId:'', titulo:'Do zero ao primeiro lote', seg:63, formato:'vertical' },
   // Vídeo completo que abre o tutorial (passo "Antes de começar"); sem id, o tutorial começa direto.
-  'completo':    { youtubeId:'', arquivo:'assets/videos/T0-tutorial-completo', titulo:'Como usar o Certo Agro', seg:119, formato:'vertical' },
+  'completo':    { youtubeId:'', arquivo:'assets/videos/T0-tutorial-completo', titulo:'Como usar o Certo Agro', seg:134, formato:'vertical' },
   // "Como preencher" de cada parte do lote: o slot só aparece quando o youtubeId existir.
-  'novo-lote':  { youtubeId:'', arquivo:'assets/videos/T1-novo-lote', titulo:'Como criar o lote', seg:20, formato:'vertical' },
-  'custos':     { youtubeId:'', arquivo:'assets/videos/T2-custos', titulo:'Como lançar os custos', seg:22, formato:'vertical' },
-  'pesagem':    { youtubeId:'', arquivo:'assets/videos/T3-pesagem', titulo:'Como lançar a pesagem', seg:19, formato:'vertical' },
-  'sanitario':  { youtubeId:'', arquivo:'assets/videos/T4-sanitario', titulo:'Como lançar vacina e vermífugo', seg:17, formato:'vertical' },
-  'venda':      { youtubeId:'', arquivo:'assets/videos/T5-venda', titulo:'Como registrar a venda', seg:16, formato:'vertical' },
-  'simulador':  { youtubeId:'', arquivo:'assets/videos/T6-simulador', titulo:'Como usar o simulador', seg:20, formato:'vertical' }
+  'novo-lote':  { youtubeId:'', arquivo:'assets/videos/T1-novo-lote', titulo:'Como criar o lote', seg:26, formato:'vertical' },
+  'custos':     { youtubeId:'', arquivo:'assets/videos/T2-custos', titulo:'Como lançar os custos', seg:21, formato:'vertical' },
+  'pesagem':    { youtubeId:'', arquivo:'assets/videos/T3-pesagem', titulo:'Como lançar a pesagem', seg:21, formato:'vertical' },
+  'sanitario':  { youtubeId:'', arquivo:'assets/videos/T4-sanitario', titulo:'Como lançar vacina e vermífugo', seg:21, formato:'vertical' },
+  'venda':      { youtubeId:'', arquivo:'assets/videos/T5-venda', titulo:'Como registrar a venda', seg:20, formato:'vertical' },
+  'simulador':  { youtubeId:'', arquivo:'assets/videos/T6-simulador', titulo:'Como usar o simulador', seg:25, formato:'vertical' }
 };
 // Vídeo disponível: YouTube (youtubeId) ou arquivo próprio em assets/videos (arquivo + .mp4/.jpg).
 function videoDisponivel(chave){ const t=TUTORIAIS[chave]; return !!(t && (t.youtubeId || t.arquivo)); }
