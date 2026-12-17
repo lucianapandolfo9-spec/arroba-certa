@@ -136,5 +136,18 @@ t('exemplo Santa Helena: gastou, vale hoje e sobra batem com a formula', functio
   perto(x.precoMinimo, 3821 / (402 * 0.53 / 15), 1e-9);        // #7 = 269,01
 });
 
+t('chegada: 20 cabecas de 360 kg a R$ 383,50, compra de R$ 74.000', function () {
+  var r = C.valorRebanho({ cabecas: 20, peso: 360, precoArroba: 383.5, compra: 74000 });
+  perto(r.arrobasCab, 12.72, 1e-9);
+  perto(r.valor, 97562.4, 1e-6);
+  perto(r.sobra, 23562.4, 1e-6);
+  perto(r.precoMinimo, 290.88, 0.005);
+});
+t('chegada: sem valor de compra nao inventa sobra', function () {
+  var r = C.valorRebanho({ cabecas: 1, peso: 420, precoArroba: 389 });
+  assert.strictEqual(r.sobra, null);
+  assert.strictEqual(r.precoMinimo, null);
+});
+
 console.log('\n' + (total - falhas) + '/' + total + ' testes passaram');
 process.exit(falhas ? 1 : 0);
