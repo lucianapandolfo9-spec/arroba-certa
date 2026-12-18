@@ -1198,7 +1198,7 @@ async function logout(){
   // Celular compartilhado: não deixa a lista de fazendas do anterior na memória.
   // (A última fazenda aberta fica guardada por usuário no aparelho — ver lembrarFazenda.)
   fecharSeletorFazenda();
-  FAZENDAS=[]; FAZENDA=null; FAZENDA_COBRANCA_ID=null; ASSINATURAS_CONTA=[]; USUARIO_ID=null;
+  FAZENDAS=[]; FAZENDA=null; FAZENDA_COBRANCA_ID=null; ASSINATURAS_CONTA=[]; USUARIO_ID=null; AVISO_WHATS_META=null;
   FAZENDAS_EQUIPE=[]; NOMES_EQUIPE={}; EQUIPE_DADOS=null; CONVITE_RESULTADO=null;
   limparContatos(); limparCompras();
   const cb=$('convite-banner'); if(cb){ cb.classList.add('hidden'); cb.innerHTML=''; }
@@ -1605,6 +1605,7 @@ async function bootReal(){
   // depois junta as fazendas DELE (tabela fazenda, só as próprias pela RLS) com
   // as fazendas onde ele é funcionário (RPC equipe_minhas_fazendas).
   USUARIO_ID = user.id;
+  AVISO_WHATS_META = user.user_metadata?.aviso_whatsapp_em || null;
   CONVITE_RESULTADO = await processarConviteEquipe(user);
   const [{data:faz}] = await Promise.all([
     db.from('fazenda').select('*').order('criado_em',{ascending:true}),
@@ -2984,7 +2985,8 @@ async function renderConta(){
       <select id="c-praca">${pracaOptionsHTML(f.praca_referencia)}</select>
       <label for="c-area">Área em hectares (se quiser)</label><input id="c-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 500" value="${esc(areaParaCampo(f.area_ha))}" />
       ${extra?'':`<label for="c-tel">WhatsApp</label><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" value="${esc(f.telefone||'')}" oninput="mascaraTel(this);telAoVivo('c-tel','conta-msg')" onblur="telAoSair('c-tel','conta-msg')" />
-      <div class="mut" style="font-size:12px;margin-top:2px">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>`}
+      <div class="mut" style="font-size:12px;margin-top:2px">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>
+      <label class="eq-check" style="margin-top:8px"><input type="checkbox" id="c-aviso-whats" ${avisoWhatsLigado()?'checked':''}> Receber no WhatsApp, todo dia, o preço da @ e quanto valem meus lotes</label>`}
       <div id="conta-msg"></div>
       <button class="btn" style="margin-top:16px" onclick="salvarConta()" ${MODO_LEITURA?'disabled':''}>Salvar alterações</button>
     </div>
@@ -3296,6 +3298,12 @@ async function salvarConta(){
   if(campoTel) dados.telefone=tel;
   const {error}=await db.from('fazenda').update(dados).eq('id',FAZENDA.id);
   if(error) return msg('conta-msg',error.message);
+  // Liga/desliga o aviso no WhatsApp só quando a caixinha mudou.
+  const caixaAviso=$('c-aviso-whats');
+  if(caixaAviso && caixaAviso.checked!==avisoWhatsLigado()){
+    const r=await gravarAvisoWhats(caixaAviso.checked, null);
+    if(!r.ok) return msg('conta-msg',r.erro);
+  }
   const {data:faz}=await db.from('fazenda').select('*').eq('id',FAZENDA.id).limit(1);
   if(faz && faz.length){
     FAZENDA=faz[0];
@@ -4600,6 +4608,7 @@ async function renderLote(id){
 
   SAN_LOTE={}; (san||[]).forEach(s=>{ SAN_LOTE[s.id]=s; });
   const semCompra=loteSemCompra(v);
+  const recemCriado = LOTE_RECEM_CRIADO===id;
   LOTE_RECEM_CRIADO=null;
 
   // ===== App simples (09/11/2026) =====
@@ -4685,6 +4694,9 @@ async function renderLote(id){
       <p style="opacity:.9;font-size:14px;margin-top:10px">${fonteArrobaTexto(v)}</p>`}
     </div>`;
   }
+  // Aviso no WhatsApp (17/12/2026): o convite aparece logo abaixo do valor do
+  // lote, na hora em que a pessoa acabou de ver o número que vai receber.
+  if(!fechado && recemCriado) html+=conviteWhatsHTML(v);
   html+=fechado?'':avisoCotacao;
   const dataPeso=pes?.[0]?.data||lote.data_entrada, diasPeso=dataPeso?Math.round((new Date(hoje())-new Date(dataPeso))/MS_DIA):0;
   if(!fechado && diasPeso>30) html+=`<div class="msg warn" style="margin:8px 0">Esta conta usa o peso de <strong>${fmtData(dataPeso)}</strong>, de ${diasPeso} dias atrás. O gado já deve pesar outra coisa: toque em <strong>Pesei</strong> para acertar.</div>`;
@@ -5949,6 +5961,90 @@ async function excluirLote(id){
   if(error) return msg('el-msg',error.message);
   await atualizarModoAcesso();
   renderLotes();
+}
+
+// ---------- aviso no WhatsApp (17/12/2026) ----------
+// O produto vai até a pessoa: todo dia, no WhatsApp, o preço da @ da praça e
+// quanto o lote vale. O número é pedido logo depois de salvar um lote, quando
+// ela acabou de ver o valor (e não no cadastro, quando ainda não tem motivo).
+// Quem manda as mensagens é o n8n (fluxo à parte, ligado só com o OK da dona),
+// pelo WhatsApp comercial da empresa (WHATSAPP_SUPORTE), decisão de 18/12/2026.
+// Onde fica o "sim" da pessoa (consentimento, LGPD):
+// - com a migration 20261217_aviso_whatsapp (repo certo-agro-db): colunas
+//   fazenda.aviso_whatsapp_em (quando aceitou; vazio = não recebe) e
+//   fazenda.aviso_whatsapp_saiu_em (quando parou);
+// - antes da migration, de reserva: no próprio usuário (user_metadata
+//   aviso_whatsapp_em), que a migration copia para a coluna.
+// O app descobre sozinho qual dos dois usar: a fazenda vem com select('*'),
+// então a coluna aparece no objeto assim que existir no banco.
+let AVISO_WHATS_META=null;
+const avisoWhatsTemColuna = () => !!FAZENDA && ('aviso_whatsapp_em' in FAZENDA);
+function avisoWhatsLigado(){
+  if(!FAZENDA) return false;
+  return avisoWhatsTemColuna() ? !!FAZENDA.aviso_whatsapp_em : !!AVISO_WHATS_META;
+}
+const chaveAvisoAgoraNao = () => 'certo_aviso_whats_agora_nao_'+(FAZENDA?.id||'');
+function deveConvidarWhats(){
+  if(!FAZENDA || ehEquipe() || MODO_LEITURA || FAZENDA.arquivada_em) return false;
+  if(avisoWhatsLigado()) return false;
+  // "Agora não" vale por 30 dias neste aparelho; depois o convite volta no próximo lote.
+  try{ const t=Number(localStorage.getItem(chaveAvisoAgoraNao())); if(t && Date.now()-t<30*MS_DIA) return false; }catch(e){}
+  return true;
+}
+function conviteWhatsHTML(v){
+  if(!deveConvidarWhats()) return '';
+  const vh=valorLoteHoje(v);
+  const valor = vh!=null ? `Hoje este lote vale <strong>${brl0(vh)}</strong>. ` : '';
+  return `<div class="card" id="aviso-whats" style="border:2px solid var(--verde)">
+      <h3>📲 Receber no WhatsApp, todo dia</h3>
+      <p style="font-size:16px;line-height:1.45">${valor}Quer receber todo dia, no seu WhatsApp, o preço da @ da sua praça e quanto o lote está valendo? Sem precisar abrir o app.</p>
+      <label for="aw-tel">Seu WhatsApp</label>
+      <input id="aw-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" value="${esc(FAZENDA?.telefone||'')}" oninput="mascaraTel(this);telAoVivo('aw-tel','aw-msg')" onblur="telAoSair('aw-tel','aw-msg')" />
+      <div id="aw-msg"></div>
+      <button type="button" class="btn btn-grande" id="aw-sim" style="margin-top:14px" onclick="ligarAvisoWhats()">Quero receber no WhatsApp</button>
+      <button type="button" class="btn ghost" style="width:100%;margin-top:6px" onclick="avisoWhatsAgoraNao()">Agora não</button>
+      <p class="mut" style="font-size:12px;margin-top:8px">Uma mensagem por dia, que sai do WhatsApp do Certo Agro, ${esc(telefoneBonito(WHATSAPP_SUPORTE))}. Para parar, responda SAIR ou desligue em Minha conta.</p>
+    </div>`;
+}
+// Grava o sim (ligar=true) ou o não (ligar=false). tel: número digitado, ou null para não mexer no telefone.
+async function gravarAvisoWhats(ligar, tel){
+  if(!FAZENDA) return {ok:false, erro:'Abra uma fazenda primeiro.'};
+  const agora=new Date().toISOString();
+  const coluna=avisoWhatsTemColuna();
+  const dados={};
+  // Vai como a pessoa digitou: quem normaliza é o banco (crm.normaliza_telefone).
+  if(tel!=null) dados.telefone=tel;
+  if(coluna){ dados.aviso_whatsapp_em = ligar?agora:null; dados.aviso_whatsapp_saiu_em = ligar?null:agora; }
+  if(Object.keys(dados).length){
+    const {error}=await db.from('fazenda').update(dados).eq('id',FAZENDA.id);
+    if(error) return {ok:false, erro:traduzErro(String(error.message||''))};
+    Object.assign(FAZENDA,dados);
+    FAZENDAS=FAZENDAS.map(x=>x.id===FAZENDA.id?FAZENDA:x);
+  }
+  if(!coluna){
+    const {error}=await db.auth.updateUser({data:{aviso_whatsapp_em: ligar?agora:null, aviso_whatsapp_saiu_em: ligar?null:agora, aviso_whatsapp_fazenda: FAZENDA.id}});
+    if(error) return {ok:false, erro:traduzErro(String(error.message||''))};
+    AVISO_WHATS_META = ligar?agora:null;
+  }
+  return {ok:true};
+}
+async function ligarAvisoWhats(){
+  const el=$('aw-tel'), btn=$('aw-sim');
+  if(!el || !btn || btn.disabled) return;
+  const tel=el.value.trim();
+  if(!telefoneValido(tel)) return msg('aw-msg',MSG_TEL_INVALIDO);
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  const r=await gravarAvisoWhats(true, tel);
+  if(!r.ok){ btn.disabled=false; btn.textContent='Quero receber no WhatsApp'; return msg('aw-msg',r.erro); }
+  const card=$('aviso-whats');
+  if(card) card.innerHTML=`<h3>✅ Combinado</h3>
+    <p style="font-size:16px;line-height:1.45">O preço da @ e o valor dos seus lotes vão chegar no WhatsApp <strong>${esc(telefoneBonito(tel)||tel)}</strong>. Para parar, é só responder SAIR.</p>
+    <p style="font-size:15px;line-height:1.45;margin-top:10px">Para garantir que chega, mande um oi para o WhatsApp do Certo Agro, ${esc(telefoneBonito(WHATSAPP_SUPORTE))}, e salve o contato:</p>
+    <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP_SUPORTE}?text=${encodeURIComponent('Oi! Quero receber a @ e o valor do meu lote aqui no WhatsApp.')}">Mandar um oi no WhatsApp</a>`;
+}
+function avisoWhatsAgoraNao(){
+  try{ localStorage.setItem(chaveAvisoAgoraNao(), String(Date.now())); }catch(e){}
+  const card=$('aviso-whats'); if(card) card.remove();
 }
 
 // ---------- novo lote ----------
