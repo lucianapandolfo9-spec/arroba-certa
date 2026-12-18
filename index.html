@@ -3308,7 +3308,7 @@ async function salvarConta(){
 
 // ---------- admin (uso interno — quem está na tabela admin_sistema) ----------
 const ADMIN_STATUS_OPCOES=['trial','cortesia','ativa','vencida','cancelada'];
-let ADMIN_PLANOS=null;
+let ADMIN_PLANOS=null, ADMIN_CLIENTES=[];
 
 // ---------- admin: sub-abas (Clientes / Leads) ----------
 // Aba nova dentro do Admin que já existe — não ferramenta separada: auth já
@@ -3351,6 +3351,7 @@ async function renderAdmin(){
   ]);
   if(error){ body.innerHTML=adminTabsHtml()+`<div class="msg err">${esc(error.message)}</div>`; return; }
   ADMIN_PLANOS=planos||[];
+  ADMIN_CLIENTES=clientes||[];
   const total=clientes.length;
   const ativos=clientes.filter(c=>c.status_engajamento==='ativo').length;
   const risco=clientes.filter(c=>c.status_engajamento==='risco').length;
@@ -3397,6 +3398,8 @@ async function renderAdmin(){
           <div class="kpi"><div class="lbl">Última atividade</div><div class="val">${c.dias_desde_atividade!=null?c.dias_desde_atividade+'d atrás':'—'}</div></div>
           <div class="kpi"><div class="lbl">Último login</div><div class="val" style="font-size:14px">${c.ultimo_login?fmtData(String(c.ultimo_login).slice(0,10)):'—'}</div></div>
         </div>
+
+        <button class="btn mini" style="margin-top:12px" data-acao="lancar-lote" data-fazenda="${esc(fid)}">🐂 Lançar lote para este cliente</button>
 
         <!-- 11/12/2026: cadastro aberto desde 14/09, então a lista beta saiu da vista.
              acesso_liberado() hoje é "select true"; fica recolhida (não apagada) caso o cadastro volte a ser por convite. -->
@@ -3546,6 +3549,8 @@ function ligarAcoesAdmin(raiz){
       if(d.acao==='toggle-acesso')      adminToggleAcesso(d.email, d.valor==='true', btn);
       else if(d.acao==='liberar-fila')  adminLiberarDaFila(d.email, btn);
       else if(d.acao==='salvar-assinatura') adminSalvarAssinatura(d.fazenda);
+      else if(d.acao==='lancar-lote')   renderAdminLancarLote(d.fazenda);
+      else if(d.acao==='criar-fazenda-cliente') renderAdminCriarFazenda(d.email);
     });
   });
 }
@@ -3571,7 +3576,10 @@ function renderFilaEspera(pendentes){
             · ${p.email_confirmado?'e-mail confirmado ✅':'e-mail ainda não confirmado ⚠️'}
           </div>
         </div>
-        <button class="btn mini" data-acao="liberar-fila" data-email="${esc(email)}">Liberar acesso</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn mini" data-acao="criar-fazenda-cliente" data-email="${esc(email)}">🐂 Criar fazenda e lançar lote</button>
+          <button class="btn mini sec" data-acao="liberar-fila" data-email="${esc(email)}">Liberar acesso</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -3612,6 +3620,190 @@ async function adminSalvarAssinatura(fazendaId){
   if(error) return msg('adm-msg-'+fazendaId,error.message);
   msg('adm-msg-'+fazendaId,'Salvo! ✅','ok');
   setTimeout(renderAdmin,600);
+}
+
+// ---------- admin: lançar lote na fazenda do cliente (18/12/2026) ----------
+// Pedido da Luciana: o pecuarista entra com Google, passa os números por
+// telefone/planilha e ela cadastra o primeiro lote por ele. Tudo vai pelas
+// RPCs admin_lancar_lotes / admin_criar_fazenda_cliente (SECURITY DEFINER,
+// portão eh_admin, cada linha registrada em admin_lancamento com o e-mail de
+// quem lançou). Ninguém entra na conta do cliente nem vê senha dele.
+let ADMIN_LANC=null; // {fazenda_id, nome, owner_email, praca_referencia}
+let ADMIN_LANC_PLANILHA=null;
+function adminFazendaPorId(fid){ return (ADMIN_CLIENTES||[]).find(c=>c.fazenda_id===fid)||null; }
+function adminVoltarHtml(){ return '<button class="back" onclick="renderAdmin()">← Voltar ao Admin</button>'; }
+function adminUfSelectHtml(id){
+  return `<select id="${id}"><option value="">Escolha o estado</option>${UFS.map(u=>`<option>${u}</option>`).join('')}</select>`;
+}
+function renderAdminCriarFazenda(email){
+  setNav('admin');
+  const body=$('app-body');
+  body.innerHTML=adminVoltarHtml()+`<div class="card">
+    <h3>Criar a fazenda do cliente</h3>
+    <p class="mut">Conta <b>${esc(email)}</b> entrou e ainda não tem fazenda. A fazenda nasce no nome dele (o teste grátis começa hoje) e fica registrado que foi você que criou.</p>
+    <label for="acf-nome">Nome da fazenda</label><input id="acf-nome" type="text" placeholder="Ex: Fazenda Boa Vista" />
+    <label for="acf-uf">Estado</label>${adminUfSelectHtml('acf-uf')}
+    <div class="ajuda">Define a praça do preço da @, igual quando o cliente cadastra sozinho.</div>
+    <div id="acf-msg"></div>
+    <button class="btn btn-grande" id="acf-btn" style="margin-top:16px">Criar fazenda e seguir para o lote</button>
+  </div>`;
+  $('acf-btn').addEventListener('click',()=>adminCriarFazendaCliente(email));
+}
+async function adminCriarFazendaCliente(email){
+  const nome=$('acf-nome').value.trim(), uf=$('acf-uf').value;
+  if(!nome) return msg('acf-msg','Escreva o nome da fazenda.');
+  if(!uf) return msg('acf-msg','Escolha o estado.');
+  const btn=$('acf-btn'); btn.disabled=true; btn.textContent='Criando…';
+  const praca=pracaDoEstado(uf);
+  const {data:fid,error}=await db.rpc('admin_criar_fazenda_cliente',{p_email:email,p_nome:nome,p_estado:uf,p_praca:praca});
+  if(error){ btn.disabled=false; btn.textContent='Criar fazenda e seguir para o lote'; return msg('acf-msg',esc(error.message)); }
+  ADMIN_LANC={fazenda_id:fid, nome, owner_email:email, praca_referencia:praca};
+  renderAdminLancarLote(fid);
+}
+function renderAdminLancarLote(fid){
+  setNav('admin');
+  const c=adminFazendaPorId(fid);
+  if(c) ADMIN_LANC={fazenda_id:c.fazenda_id, nome:c.nome, owner_email:c.owner_email, praca_referencia:c.praca_referencia};
+  if(!ADMIN_LANC || ADMIN_LANC.fazenda_id!==fid) return renderAdmin();
+  ADMIN_LANC_PLANILHA=null;
+  const f=ADMIN_LANC;
+  const catOpts=CATEGORIAS_DINHEIRO.filter(x=>x.chave!=='compra').map(x=>`<option value="${x.chave}">${esc(x.nome)}</option>`).join('');
+  const body=$('app-body');
+  body.innerHTML=adminVoltarHtml()+`<div class="card">
+    <h3>Lançar lote para o cliente</h3>
+    <div class="msg ok" style="display:block;line-height:1.45">Fazenda <b>${esc(f.nome)||'—'}</b> · ${esc(f.owner_email)||'sem e-mail'}.<br>
+      O lote vai para a conta dele e aparece quando ele abrir o app. Fica registrado que foi você que lançou.</div>
+    ${f.praca_referencia?'':`<label for="al-uf">Em que estado fica a fazenda?</label>${adminUfSelectHtml('al-uf')}
+      <div class="ajuda">A fazenda ainda não tem praça. Sem ela o app não mostra o preço da @.</div>`}
+    <label for="al-nome">Nome do lote</label><input id="al-nome" type="text" placeholder="Ex: Garrotes do pasto de cima" />
+    <label for="al-qtd">Quantas cabeças?</label><input id="al-qtd" type="number" inputmode="numeric" min="1" placeholder="Ex: 40" />
+    <label for="al-peso">Peso de cada animal quando chegou (kg)</label><input id="al-peso" type="number" inputmode="decimal" min="1" placeholder="Ex: 360" />
+    <label for="al-data">Dia em que o gado chegou</label>${campoDataHTML('al-data', hoje())}
+    <label for="al-compra">Quanto pagou por todos (R$)</label><input id="al-compra" type="number" inputmode="decimal" min="0" placeholder="Em branco se não souber; 0 se nasceu na fazenda" />
+    <details class="mais-detalhes" style="margin-top:14px">
+      <summary style="cursor:pointer;font-weight:700;color:var(--verde);min-height:44px;display:flex;align-items:center">Fase, sistema e rendimento (já vêm preenchidos)</summary>
+      <label for="al-fase">Fase</label><select id="al-fase"><option value="engorda">Engorda</option><option value="recria">Recria</option><option value="cria">Cria</option></select>
+      <label for="al-sist">Sistema</label><select id="al-sist"><option value="pasto">Pasto</option><option value="semiconfinamento">Semiconfinamento</option><option value="confinamento">Confinamento</option></select>
+      <label for="al-rend">Rendimento de carcaça (%)</label><input id="al-rend" type="number" value="53" />
+    </details>
+    <div class="section-title" style="margin:18px 0 6px">Pesagem mais recente (opcional)</div>
+    <div class="ajuda">Com ela o app já mostra o ganho de peso por dia e o valor do lote hoje.</div>
+    <div class="grid2">
+      <div><label for="al-pes-peso">Peso médio (kg)</label><input id="al-pes-peso" type="number" inputmode="decimal" min="1" placeholder="Ex: 430" /></div>
+      <div><label for="al-pes-data">Dia da pesagem</label>${campoDataHTML('al-pes-data', hoje())}</div>
+    </div>
+    <div class="section-title" style="margin:18px 0 6px">Um gasto (opcional)</div>
+    <div class="ajuda">Ex: o sal e a ração do mês. Com ele o app mostra o custo da @.</div>
+    <div class="grid2">
+      <div><label for="al-cus-valor">Valor (R$)</label><input id="al-cus-valor" type="number" inputmode="decimal" min="0" placeholder="Ex: 2500" /></div>
+      <div><label for="al-cus-cat">Com o quê?</label><select id="al-cus-cat">${catOpts}</select></div>
+    </div>
+    <label for="al-cus-data">Dia do gasto</label>${campoDataHTML('al-cus-data', hoje())}
+    <div id="al-msg"></div>
+    <button class="btn btn-grande" id="al-btn" style="margin-top:16px">Lançar na fazenda do cliente</button>
+  </div>
+  <div class="card">
+    <h3>Ou suba a planilha do cliente</h3>
+    <p class="mut">Mesmo modelo da importação do app: <b>${COLUNAS_MODELO.map(esc).join(' · ')}</b>. Linhas sem nome ou sem quantidade ficam de fora.</p>
+    <div class="file-drop"><input type="file" id="al-file" accept=".xlsx,.xls,.csv" /></div>
+    <div id="al-imp-msg"></div>
+    <div id="al-imp-preview"></div>
+  </div>`;
+  $('al-btn').addEventListener('click',adminLancarLoteForm);
+  $('al-file').addEventListener('change',adminLerPlanilhaCliente);
+}
+function adminUfPraca(msgId){
+  const sel=$('al-uf');
+  if(!sel) return {ok:true, estado:null, praca:null};
+  const uf=sel.value;
+  if(!uf){ msg(msgId,'Escolha o estado da fazenda.'); return {ok:false}; }
+  return {ok:true, estado:uf, praca:pracaDoEstado(uf)};
+}
+async function adminEnviarLotes(lotes, local, msgId, btn, textoBtn){
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  const {data,error}=await db.rpc('admin_lancar_lotes',{
+    p_fazenda_id:ADMIN_LANC.fazenda_id, p_lotes:lotes, p_estado:local.estado, p_praca:local.praca
+  });
+  if(error){ btn.disabled=false; btn.textContent=textoBtn; msg(msgId,esc(error.message)); return false; }
+  if(local.praca) ADMIN_LANC.praca_referencia=local.praca;
+  const n=Number(data?.lotes||lotes.length);
+  $('app-body').innerHTML=adminVoltarHtml()+`<div class="card center">
+    <h3>Pronto ✅</h3>
+    <p>${n===1?'1 lote lançado':n+' lotes lançados'} na fazenda <b>${esc(ADMIN_LANC.nome)||'—'}</b> (${esc(ADMIN_LANC.owner_email)||'sem e-mail'}).</p>
+    <p class="mut">Ele vê ao abrir o Certo Agro com a conta dele. Ficou registrado que foi você que lançou.</p>
+    <button class="btn" style="margin-top:12px" onclick="renderAdminLancarLote('${esc(ADMIN_LANC.fazenda_id)}')">Lançar outro lote</button>
+  </div>`;
+  window.scrollTo(0,0);
+  return true;
+}
+async function adminLancarLoteForm(){
+  const falha=t=>msg('al-msg',t);
+  const local=adminUfPraca('al-msg'); if(!local.ok) return;
+  const nome=$('al-nome').value.trim();
+  const qtd=parseInt($('al-qtd').value,10);
+  const peso=parseFloat($('al-peso').value);
+  const compraRaw=$('al-compra').value.trim();
+  const compra=compraRaw===''?null:parseFloat(compraRaw);
+  const rend=parseFloat($('al-rend').value)||53;
+  if(!nome) return falha('Dê um nome ao lote.');
+  if(!(qtd>0)) return falha('Coloque quantas cabeças tem o lote.');
+  if(!(peso>0)) return falha('Coloque o peso de chegada, em kg. Pode ser no olho.');
+  if(compra!=null && (isNaN(compra) || compra<0)) return falha('O valor pago precisa ser um número. Se não sabe, deixe em branco.');
+  if(rend<40 || rend>60) return falha('O rendimento de carcaça precisa ficar entre 40 e 60%. Não sabe? Deixe 53.');
+  const dEnt=lerData('al-data'); if(!dEnt.ok) return falha(dEnt.erro);
+  const lote={nome, qtd_animais:qtd, fase:$('al-fase').value, sistema:$('al-sist').value,
+    data_entrada:dEnt.iso, peso_entrada_medio_kg:peso, custo_compra_total:compra, rendimento_carcaca:rend/100};
+  const pesoAtualRaw=$('al-pes-peso').value.trim();
+  if(pesoAtualRaw!==''){
+    const pa=parseFloat(pesoAtualRaw);
+    if(!(pa>0)) return falha('O peso da pesagem precisa ser um número em kg.');
+    const dPes=lerData('al-pes-data'); if(!dPes.ok) return falha(dPes.erro.replace('em que o gado chegou','da pesagem'));
+    if(dPes.iso<dEnt.iso) return falha('A pesagem não pode ser antes do dia em que o gado chegou.');
+    lote.pesagem={data:dPes.iso, peso_medio_kg:pa};
+  }
+  const gastoRaw=$('al-cus-valor').value.trim();
+  if(gastoRaw!==''){
+    const v=parseFloat(gastoRaw);
+    if(isNaN(v) || v<0) return falha('O valor do gasto precisa ser um número.');
+    const dCus=lerData('al-cus-data'); if(!dCus.ok) return falha(dCus.erro.replace('em que o gado chegou','do gasto'));
+    lote.custo={data:dCus.iso, categoria:$('al-cus-cat').value, valor:v};
+  }
+  await adminEnviarLotes([lote], local, 'al-msg', $('al-btn'), 'Lançar na fazenda do cliente');
+}
+function adminLerPlanilhaCliente(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  msg('al-imp-msg',''); $('al-imp-preview').innerHTML='';
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    try{
+      await carregarXLSX();
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      const linhas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:null});
+      if(!linhas.length) return msg('al-imp-msg','Planilha vazia.');
+      ADMIN_LANC_PLANILHA=lotesDasLinhas(linhas);
+      const validas=ADMIN_LANC_PLANILHA.filter(l=>l.nome && l.qtd_animais>0);
+      const rows=ADMIN_LANC_PLANILHA.map(l=>{
+        const ok=l.nome && l.qtd_animais>0;
+        return `<tr class="${ok?'':'bad'}"><td>${esc(l.nome)||'— sem nome —'}</td><td>${esc(l.fase)}</td>
+          <td>${l.qtd_animais??'— falta —'}</td><td>${fmtData(l.data_entrada)}</td><td>${num(l.peso_entrada_medio_kg,0)}</td><td>${brl(l.custo_compra_total)}</td></tr>`;
+      }).join('');
+      $('al-imp-preview').innerHTML=`<p class="mut" style="margin-top:10px">${validas.length} de ${ADMIN_LANC_PLANILHA.length} linhas prontas.</p>
+        <div style="overflow-x:auto"><table class="imp"><tr><th>Nome</th><th>Fase</th><th>Qtd</th><th>Entrada</th><th>Peso kg</th><th>Custo</th></tr>${rows}</table></div>
+        <button class="btn" id="al-imp-btn" style="margin-top:12px" ${validas.length?'':'disabled'}>Lançar ${validas.length} lote(s) na fazenda do cliente</button>`;
+      const b=$('al-imp-btn'); if(b) b.addEventListener('click',adminImportarPlanilhaCliente);
+    }catch(err){ msg('al-imp-msg','Não consegui ler esse arquivo: '+esc(err.message)); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+async function adminImportarPlanilhaCliente(){
+  const local=adminUfPraca('al-imp-msg'); if(!local.ok) return;
+  const validas=(ADMIN_LANC_PLANILHA||[]).filter(l=>l.nome && l.qtd_animais>0);
+  if(!validas.length) return;
+  if(validas.length>200) return msg('al-imp-msg','No máximo 200 lotes por vez. Divida a planilha.');
+  const ruim=validas.find(l=>!(l.rendimento_carcaca>=0.40 && l.rendimento_carcaca<=0.60));
+  if(ruim) return msg('al-imp-msg',`O lote "${esc(ruim.nome)}" está com rendimento fora de 40 a 60%. Corrija na planilha.`);
+  const n=validas.length;
+  await adminEnviarLotes(validas, local, 'al-imp-msg', $('al-imp-btn'), `Lançar ${n} lote(s) na fazenda do cliente`);
 }
 
 // ---------- admin: leads (CRM do funil de WhatsApp) ----------
@@ -5994,6 +6186,32 @@ function parseDataCell(v){
   return null;
 }
 const FASES_VALIDAS=['engorda','recria','cria'], SISTEMAS_VALIDOS=['pasto','semiconfinamento','confinamento'];
+// Linhas da planilha (sheet_to_json) -> lotes no formato da tabela lote.
+// Usado pela importação do próprio cliente e pelo Admin (lançar pelo cliente).
+function lotesDasLinhas(linhas){
+  const mapaChaves={nome:'nome',fase:'fase',sistema:'sistema',
+    quantidadedeanimais:'qtd_animais',quantidade:'qtd_animais',qtdanimais:'qtd_animais',animais:'qtd_animais',
+    datadeentrada:'data_entrada',dataentrada:'data_entrada',data:'data_entrada',
+    pesomediodeentrada:'peso_entrada_medio_kg',pesodeentrada:'peso_entrada_medio_kg',pesoentrada:'peso_entrada_medio_kg',peso:'peso_entrada_medio_kg',
+    custototaldacompra:'custo_compra_total',custodacompra:'custo_compra_total',custocompra:'custo_compra_total',custo:'custo_compra_total',
+    rendimentodecarcaca:'rendimento_carcaca',rendimento:'rendimento_carcaca'};
+  return linhas.map(row=>{
+    const out={};
+    for(const k in row){ const alvo=mapaChaves[normalizarCabecalho(k)]; if(alvo) out[alvo]=row[k]; }
+    const fase=String(out.fase||'').toLowerCase().trim();
+    const sistema=String(out.sistema||'').toLowerCase().trim();
+    return {
+      nome: out.nome? String(out.nome).trim(): null,
+      fase: FASES_VALIDAS.includes(fase)?fase:'engorda',
+      sistema: SISTEMAS_VALIDOS.includes(sistema)?sistema:'pasto',
+      qtd_animais: out.qtd_animais!=null? parseInt(out.qtd_animais):null,
+      data_entrada: parseDataCell(out.data_entrada),
+      peso_entrada_medio_kg: out.peso_entrada_medio_kg!=null? parseFloat(out.peso_entrada_medio_kg):null,
+      custo_compra_total: out.custo_compra_total!=null? parseFloat(out.custo_compra_total):null,
+      rendimento_carcaca: out.rendimento_carcaca!=null? (parseFloat(out.rendimento_carcaca)/100):0.53,
+    };
+  });
+}
 function lerPlanilha(ev){
   const file=ev.target.files[0]; if(!file) return;
   msg('imp-msg','');
@@ -6005,28 +6223,7 @@ function lerPlanilha(ev){
       const ws=wb.Sheets[wb.SheetNames[0]];
       const linhas=XLSX.utils.sheet_to_json(ws,{defval:null});
       if(!linhas.length){ return msg('imp-msg','Planilha vazia.'); }
-      const mapaChaves={nome:'nome',fase:'fase',sistema:'sistema',
-        quantidadedeanimais:'qtd_animais',quantidade:'qtd_animais',qtdanimais:'qtd_animais',animais:'qtd_animais',
-        datadeentrada:'data_entrada',dataentrada:'data_entrada',data:'data_entrada',
-        pesomediodeentrada:'peso_entrada_medio_kg',pesodeentrada:'peso_entrada_medio_kg',pesoentrada:'peso_entrada_medio_kg',peso:'peso_entrada_medio_kg',
-        custototaldacompra:'custo_compra_total',custodacompra:'custo_compra_total',custocompra:'custo_compra_total',custo:'custo_compra_total',
-        rendimentodecarcaca:'rendimento_carcaca',rendimento:'rendimento_carcaca'};
-      PARSED_LOTES=linhas.map(row=>{
-        const out={};
-        for(const k in row){ const alvo=mapaChaves[normalizarCabecalho(k)]; if(alvo) out[alvo]=row[k]; }
-        const fase=String(out.fase||'').toLowerCase().trim();
-        const sistema=String(out.sistema||'').toLowerCase().trim();
-        return {
-          nome: out.nome? String(out.nome).trim(): null,
-          fase: FASES_VALIDAS.includes(fase)?fase:'engorda',
-          sistema: SISTEMAS_VALIDOS.includes(sistema)?sistema:'pasto',
-          qtd_animais: out.qtd_animais!=null? parseInt(out.qtd_animais):null,
-          data_entrada: parseDataCell(out.data_entrada),
-          peso_entrada_medio_kg: out.peso_entrada_medio_kg!=null? parseFloat(out.peso_entrada_medio_kg):null,
-          custo_compra_total: out.custo_compra_total!=null? parseFloat(out.custo_compra_total):null,
-          rendimento_carcaca: out.rendimento_carcaca!=null? (parseFloat(out.rendimento_carcaca)/100):0.53,
-        };
-      });
+      PARSED_LOTES=lotesDasLinhas(linhas);
       renderPreviewImportacao();
     }catch(err){ msg('imp-msg','Não consegui ler esse arquivo: '+err.message); }
   };
