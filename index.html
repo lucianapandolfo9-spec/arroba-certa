@@ -1157,14 +1157,14 @@ async function doAuth(){
 // cadastros novos por um tempo. São coisas diferentes e pedem conselhos diferentes.
 function traduzErro(m){
   m=String(m||'');
-  if(/Invalid login/i.test(m)) return 'E-mail ou senha inválidos.';
+  if(/Invalid login/i.test(m)) return 'E-mail ou senha errados. Esqueceu a senha? Toque em "Esqueci minha senha" aqui embaixo.';
   if(/already registered/i.test(m)) return 'Esse e-mail já tem conta. Use "Entrar".';
   if(/Email not confirmed/i.test(m)) return 'Seu e-mail ainda não foi confirmado. Abra o e-mail que mandamos, toque no link e volte aqui. Não achou? Olhe o spam.';
   if(/security purposes/i.test(m)){
     const s=(m.match(/(\d+)\s*seconds?/i)||[])[1];
     return s ? `Por segurança, espere ${s} segundos e tente de novo.` : 'Por segurança, espere alguns segundos e tente de novo.';
   }
-  if(/email rate limit|over_email_send_rate_limit/i.test(m)) return 'Muita gente se cadastrou nesta hora e o envio de e-mails de confirmação parou por um tempo. Entre com o botão "Entrar com Google" acima, que não precisa de e-mail de confirmação, ou tente de novo mais tarde.';
+  if(/email rate limit|over_email_send_rate_limit/i.test(m)) return 'O envio de e-mails do Certo Agro parou por um tempo (muitos pedidos nesta hora). Entre com o botão "Entrar com Google" acima, que não depende de e-mail, ou tente de novo mais tarde.';
   if(/rate limit/i.test(m)) return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';
   if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Não conseguimos falar com o servidor. Confira a internet e tente de novo.';
   return m;
@@ -1526,13 +1526,15 @@ function avisoLimiteVisitante(el){
 // ---------- esqueci minha senha ----------
 let MODO_RECUPERACAO = /type=recovery/.test(window.location.hash);
 async function esqueciSenha(){
+  // Recuperação (18/12/2026): e-mail → link → senha nova → já entra. Vale com ou sem
+  // "Confirm email" no Supabase; depende só do envio de e-mail do Supabase (SMTP).
   const email=$('in-email').value.trim();
-  if(!email) return msg('login-msg','Escreve teu e-mail no campo acima e clica de novo em "Esqueci minha senha".');
-  const btn=$('btn-esqueci'); btn.disabled=true;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('in-email').focus(); return msg('login-msg','Escreva seu e-mail no campo acima e toque de novo em "Esqueci minha senha".'); }
+  const btn=$('btn-esqueci'); if(btn.disabled) return; btn.disabled=true;
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo: window.location.origin + window.location.pathname});
   btn.disabled=false;
   if(error) return msg('login-msg',traduzErro(error.message));
-  msg('login-msg','Enviamos um link pro teu e-mail. Abre lá e clica pra criar a senha nova. 📧','ok');
+  msg('login-msg',`Mandamos um link para <b>${esc(email)}</b>. Abra o e-mail, toque no link e crie a senha nova: você já entra. Não chegou em 2 minutos? Olhe no spam e em Promoções.`,'ok');
 }
 // Conta rápida (17/12/2026) nasce sem senha: entra em outro aparelho por este link.
 async function entrarPorLink(){
@@ -1552,6 +1554,7 @@ async function salvarNovaSenha(){
   if(error) return msg('ns-msg',traduzErro(error.message));
   MODO_RECUPERACAO=false; MODO_CRIAR_SENHA=false;
   history.replaceState(null,'',window.location.pathname);
+  try{ pwaToast('Senha nova salva.'); }catch(e){}
   // Força reboot de verdade: sem isso, a trava de "mesmo usuário, já
   // bootado" faria esse boot() ser ignorado, e a tela nunca sairia da
   // recuperação de senha.
