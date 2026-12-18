@@ -82,7 +82,8 @@
 <!-- Handshake adiantado com o gateway de pagamento: corta ~0,5s do clique no plano -->
 <link rel="preconnect" href="https://n8n.luhpanda.com.br">
 <link rel="preconnect" href="https://www.mercadopago.com.br">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- media=print + onload: a letra da marca chega depois, sem segurar a primeira tela. -->
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --verde:#112A1E; --verde-claro:#54705D; --verde-suave:#E4EAE5;
@@ -238,13 +239,31 @@
   .pagamento-resumo{background:var(--verde-suave);border-radius:14px;padding:14px;margin:14px 0}
   .trial-banner{padding:12px 32px 0}
   .trial-banner .msg{margin:0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-  /* Modo visitante (12/12/2026): faixa fixa no pé da tela, sempre à vista. */
-  .visitante-faixa{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--verde);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.35;text-align:center}
-  .visitante-faixa strong{display:block;font-size:16px}
-  .visitante-faixa .btn{width:auto;margin:0;background:var(--dourado);color:#1b1b1b;min-height:44px;padding:0 20px;font-weight:800}
-  .visitante-faixa .vf-acoes{display:flex;flex-direction:column;align-items:center;gap:2px}
-  .visitante-faixa .vf-entrar{background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;min-height:44px;padding:0 8px;cursor:pointer}
-  #scr-app.com-visitante{padding-bottom:130px}
+  /* Visitante (17/12/2026): uma linha no topo, só depois do primeiro lote. Antes era
+     fixa no pé e tampava mais de um quarto da tela do celular. */
+  .visitante-faixa{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--verde-suave);color:var(--verde);padding:6px 16px;font-size:14px;line-height:1.35}
+  .visitante-faixa.hidden{display:none}
+  .visitante-faixa .btn{width:auto;flex-shrink:0;min-height:44px;padding:0 16px}
+  .splash{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--cinza);font-size:16px}
+  .splash.hidden{display:none}
+  .chegada{max-width:520px;padding-top:14px}
+  .chegada-marca{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--verde)}
+  .chegada-marca b{color:var(--dourado)}
+  .chegada h1{font-size:27px;line-height:1.15;font-weight:800;color:var(--verde);margin:14px 0 6px;letter-spacing:-.5px}
+  .chegada-sub{font-size:16px;color:var(--cinza)}
+  .chegada .card{padding:4px 16px 16px;margin:12px 0}
+  .chegada label{font-size:16px;color:var(--texto);margin:12px 0 5px}
+  .chegada input,.chegada select{font-size:18px;min-height:50px}
+  .chegada .ajuda{margin-top:4px}
+  .chegada .btn{margin-top:14px;min-height:54px;font-size:18px}
+  .chegada .hero{padding:18px;scroll-margin-top:12px}
+  .chegada .hero .big{font-size:38px;line-height:1.1}
+  .chegada .hero p{font-size:15px;margin-top:8px}
+  .chegada-linha{display:flex;justify-content:space-between;gap:12px;font-size:17px;padding:8px 0;border-top:1px solid var(--linha)}
+  .chegada-links{display:flex;justify-content:center;gap:8px 22px;flex-wrap:wrap;margin:6px 0 24px}
+  .chegada-links button{background:none;color:var(--verde);font-weight:700;font-size:16px;text-decoration:underline;min-height:44px;padding:0 4px}
+  /* O Google recusa login dentro do navegador do Facebook/Instagram: ali, só e-mail. */
+  .nav-interno .vc-google{display:none!important}
   .visitante-entrada{margin-bottom:4px}
   /* Dica por tela (16/12/2026): aparece uma vez em cada tela, para quem está começando. */
   .dica-tela{display:flex;gap:12px;align-items:flex-start;background:var(--verde-suave);border-left:4px solid var(--dourado);border-radius:14px;padding:14px 16px;margin:10px 0 14px;color:var(--verde);font-size:16px;line-height:1.45}
@@ -275,7 +294,7 @@
   body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);
     background:var(--verde);z-index:100;pointer-events:none}
   header.top{padding-top:env(safe-area-inset-top,0px)}
-  #scr-login,#scr-faz,#scr-boasvindas,#scr-nova-senha,#scr-sem-acesso,#scr-virar-conta{margin-top:env(safe-area-inset-top,0px)}
+  #scr-login,#scr-chegada,#scr-faz,#scr-boasvindas,#scr-nova-senha,#scr-sem-acesso,#scr-virar-conta{margin-top:env(safe-area-inset-top,0px)}
   .fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 
   /* ---------- convite pra instalar no celular (06/10/2026) ---------- */
@@ -545,6 +564,56 @@
 <div id="pwa-offline" class="pwa-offline hidden" role="status">Você está sem conexão. Dá para olhar o que já está na tela, mas salvar, lançar, assinar e cancelar só funcionam com internet.</div>
 <noscript><p style="padding:24px;font-family:sans-serif">Certo Agro é um sistema de gestão para pecuária de corte: custo da arroba produzida, lucro por lote, simulador de vender ou segurar e cotação da @. Ative o JavaScript do navegador para entrar.</p></noscript>
 
+<!-- Enquanto o app abre: marca na tela em vez de tela em branco. screen() esconde. -->
+<div id="scr-splash" class="splash" role="status"><img src="assets/logo-simbolo.png" alt="" width="64" /><p>Abrindo o Certo Agro…</p></div>
+
+<!-- ================= CHEGADA (17/12/2026) =================
+     Quem vem do anúncio vê o resultado antes de qualquer tutorial ou conta. É HTML
+     puro para aparecer antes dos scripts. A lógica está em "chegada", no script. -->
+<div id="scr-chegada" class="wrap chegada hidden">
+  <div class="chegada-marca"><img src="assets/logo-simbolo.png" alt="" height="30" /><span>Certo <b>Agro</b></span></div>
+  <h1>Quanto vale o seu gado hoje?</h1>
+  <p class="chegada-sub">Responda 3 perguntas e veja na hora, com o preço da @ da sua região.</p>
+  <form class="card" onsubmit="calcularChegada();return false" novalidate>
+    <label for="ch-qtd">Quantas cabeças?</label>
+    <input id="ch-qtd" inputmode="numeric" autocomplete="off" placeholder="Ex: 40" />
+    <label for="ch-peso">Quanto pesa cada uma, em média? (kg)</label>
+    <input id="ch-peso" inputmode="decimal" autocomplete="off" placeholder="Ex: 420" />
+    <div class="ajuda">Peso do animal vivo. Pode ser no olho.</div>
+    <label for="ch-uf">Em que estado está o gado?</label>
+    <select id="ch-uf"><option value="">Escolha o estado</option></select>
+    <div id="ch-msg" role="alert"></div>
+    <button class="btn btn-grande" id="ch-calcular">Ver quanto vale</button>
+  </form>
+  <div id="ch-resultado" aria-live="polite"></div>
+  <p class="chegada-links">
+    <button type="button" onclick="chegadaVerExemplo()">Ver um exemplo pronto</button>
+    <button type="button" onclick="chegadaEntrar()">Já tenho conta</button>
+  </p>
+</div>
+<script>
+// Roda antes dos scripts pesados. Só decide se a chegada já pode aparecer; quem
+// manda de verdade é o boot() (que também a mostra a visitante sem nenhum lote).
+(function(){
+  var sel=document.getElementById('ch-uf');
+  'AC Acre|AL Alagoas|AP Amapá|AM Amazonas|BA Bahia|CE Ceará|DF Distrito Federal|ES Espírito Santo|GO Goiás|MA Maranhão|MT Mato Grosso|MS Mato Grosso do Sul|MG Minas Gerais|PA Pará|PB Paraíba|PR Paraná|PE Pernambuco|PI Piauí|RJ Rio de Janeiro|RN Rio Grande do Norte|RS Rio Grande do Sul|RO Rondônia|RR Roraima|SC Santa Catarina|SP São Paulo|SE Sergipe|TO Tocantins'
+    .split('|').forEach(function(x){ sel.add(new Option(x.slice(3),x.slice(0,2))); });
+  // Tocou antes de o app carregar: guarda o toque e o script principal atende.
+  window.calcularChegada=function(){ window.CHEGADA_TOCOU=true; document.getElementById('ch-calcular').textContent='Calculando…'; };
+  window.chegadaVerExemplo=window.chegadaEntrar=function(){};
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('entrar')==='1'||q.has('code')||q.has('error')||q.has('preapproval_id')||q.get('origem')==='calculadora') return;
+    if(/access_token|error|type=|convite=/.test(location.hash)) return;
+    if(localStorage.getItem('certo_ja_entrou')==='1'||localStorage.getItem('ca:convite-equipe:v1')) return;
+    if(Object.keys(localStorage).some(function(k){ return /^sb-.*-auth-token$/.test(k); })) return;
+    if(navigator.webdriver) return;
+    document.getElementById('scr-splash').classList.add('hidden');
+    document.getElementById('scr-chegada').classList.remove('hidden');
+  }catch(e){}
+})();
+</script>
+
 <!-- ================= LOGIN ================= -->
 <div id="scr-login" class="wrap hidden" style="padding-top:60px">
   <div class="center" style="margin-bottom:8px">
@@ -570,7 +639,7 @@
       Entrar com Google
     </button>
     <div class="mut center" style="margin:14px 0;font-size:13px">ou</div>
-    <div id="criar-aviso" class="criar-aviso hidden"><b>30 dias grátis, sem cartão.</b> Crie sua conta com e-mail e senha ou com o Google. Leva menos de 1 minuto.</div>
+    <div id="criar-aviso" class="criar-aviso hidden"><b>30 dias grátis pra testar.</b> Crie sua conta com e-mail e senha ou com o Google. Leva menos de 1 minuto.</div>
     <div class="tabs">
       <button id="tab-entrar" class="on" onclick="setAuthTab('entrar')">Entrar</button>
       <button id="tab-criar" onclick="setAuthTab('criar')">Criar conta</button>
@@ -582,6 +651,7 @@
     <div id="login-msg"></div>
     <button class="btn" style="margin-top:16px" id="btn-auth" onclick="doAuth()">Entrar</button>
     <button class="btn ghost" style="width:100%;margin-top:10px" id="btn-esqueci" onclick="esqueciSenha()">Esqueci minha senha</button>
+    <button class="btn ghost" style="width:100%" id="btn-link" onclick="entrarPorLink()">Não tenho senha: receber um link no e-mail</button>
   </div>
   <p class="mut center" style="font-size:12px;margin-top:18px">
     <a href="termos.html" style="color:var(--cinza)">Termos de Uso</a> ·
@@ -614,22 +684,24 @@
 <!-- ================= VISITANTE → CONTA (12/12/2026) ================= -->
 <div id="scr-virar-conta" class="wrap hidden" style="padding-top:40px">
   <div class="center" style="margin-bottom:8px">
-    <div class="logo" style="font-size:22px">Crie sua conta 🐂</div>
-    <p class="mut" style="margin-top:8px">Ganhe <b>30 dias grátis</b>, sem cartão. Tudo o que você já lançou vai junto.</p>
+    <div class="logo" style="font-size:22px" id="vc-titulo">Crie sua conta 🐂</div>
+    <p class="mut" style="margin-top:8px" id="vc-sub">Você tem <b>30 dias grátis</b> pra testar. Tudo o que você já lançou vai junto.</p>
   </div>
   <div class="card" style="max-width:480px;margin:0 auto">
     <div id="vc-motivo"></div>
-    <button class="btn sec" onclick="virarContaGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px">
+    <button class="btn sec vc-google" onclick="virarContaGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.9c1.7-1.57 2.7-3.87 2.7-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.27c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.34C2.47 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.69c-.18-.54-.28-1.1-.28-1.69s.1-1.15.28-1.69V4.97H.98A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.47 2.02.98 4.97l2.97 2.34C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
       Continuar com Google
     </button>
-    <div class="mut center" style="margin:14px 0;font-size:13px">ou com seu e-mail</div>
-    <label for="vc-email">E-mail</label>
+    <div class="mut center vc-google" style="margin:14px 0;font-size:13px">ou com seu e-mail</div>
+    <label for="vc-tel">Seu WhatsApp</label>
+    <input id="vc-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" oninput="mascaraTel(this);telAoVivo('vc-tel','vc-msg')" onblur="telAoSair('vc-tel','vc-msg')" />
+    <label for="vc-email">Seu e-mail</label>
     <input id="vc-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" />
-    <div class="mut" style="font-size:12px;margin-top:2px">Depois você cria a senha. Se pedirmos confirmação, o link chega neste e-mail.</div>
+    <div class="mut" style="font-size:12px;margin-top:2px">Sem senha. O e-mail serve para você entrar de outro celular, então confira se está certo.</div>
     <div id="vc-msg"></div>
     <button class="btn" id="btn-virar-conta" style="margin-top:16px" onclick="virarContaEmail()">Criar conta</button>
-    <button class="btn ghost" style="width:100%;margin-top:10px" onclick="voltarDoVirarConta()">← Voltar e continuar sem cadastro</button>
+    <button class="btn ghost" style="width:100%;margin-top:10px" id="vc-voltar" onclick="voltarDoVirarConta()">← Voltar e continuar sem conta</button>
   </div>
 </div>
 
@@ -722,7 +794,7 @@
   <div class="center"><div class="logo" style="font-size:24px" id="bv-titulo">Seu teste começou! 🐂</div></div>
   <div class="card" style="max-width:480px;margin:0 auto">
     <p id="bv-prazo" style="font-weight:700;font-size:16px;text-align:center;margin-bottom:4px"></p>
-    <p class="mut" style="text-align:center;margin-bottom:18px" id="bv-sub">Não pedimos cartão.</p>
+    <p class="mut" style="text-align:center;margin-bottom:18px" id="bv-sub"></p>
     <ul style="margin:0 0 18px;padding-left:20px;line-height:1.7">
       <li>Em 2 minutos você vê o valor do seu lote; em alguns dias, o custo da sua @</li>
       <li>Comece com o nome do lote, quantas cabeças e o peso médio</li>
@@ -779,8 +851,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3" integrity="sha384-dl/4LkSyQ4uEucc48NM6VDZLAjLLq9yMzZ5JLXumBq7Ld33XBof73hseOqPhO89+" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
 <script src="assets/track.js"></script>
 <script src="assets/calc.js"></script>
 <script>
@@ -856,6 +926,17 @@ function sugerirPraca(ufId, pracaId){
 // fica de fora: o sw.js manda esses caminhos direto pra rede.
 const APP_BASE = '/';
 
+// Planilha e gráficos só baixam quando a tela precisa: juntos pesavam mais que o app.
+const LIBS={};
+function carregarLib(src,integrity){
+  return LIBS[src] || (LIBS[src]=new Promise((ok,falha)=>{
+    const el=document.createElement('script');
+    Object.assign(el,{src,integrity,crossOrigin:'anonymous',onload:()=>ok(),onerror:()=>{ delete LIBS[src]; el.remove(); falha(new Error('Sem internet para abrir esta parte. Tente de novo.')); }});
+    document.head.appendChild(el);
+  }));
+}
+const carregarXLSX=()=>carregarLib('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw');
+const carregarChart=()=>carregarLib('https://cdn.jsdelivr.net/npm/chart.js@4.5.1','sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ');
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
 const brl = v => v==null?"—":new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v);
@@ -928,7 +1009,7 @@ function areaParaCampo(v){
 }
 const show = id => $(id).classList.remove('hidden');
 const hide = id => $(id).classList.add('hidden');
-function screen(s){['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-convite','scr-virar-conta'].forEach(hide);show(s);
+function screen(s){['scr-splash','scr-chegada','scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-convite','scr-virar-conta'].forEach(hide);show(s);
   fecharMenu(false); // o menu nunca fica aberto por cima de outra tela
   if(s==='scr-login') atualizarFaixaConviteLogin();
   // Primeira visita: o aviso de instalar já aparece na tela de login.
@@ -1122,7 +1203,7 @@ async function logout(){
   limparContatos(); limparCompras();
   const cb=$('convite-banner'); if(cb){ cb.classList.add('hidden'); cb.innerHTML=''; }
   const barra=$('faz-barra'); if(barra){ barra.classList.add('hidden'); barra.innerHTML=''; }
-  EH_VISITANTE=false; MODO_CRIAR_SENHA=false; SENHA_ADIADA=false; renderFaixaVisitante();
+  EH_VISITANTE=false; EMAIL_PENDENTE=null; MODO_CRIAR_SENHA=false; SENHA_ADIADA=false; renderFaixaVisitante();
   try{ localStorage.removeItem('certo_senha_adiada'); }catch(e){}
   await db.auth.signOut(); screen('scr-login');
 }
@@ -1157,7 +1238,7 @@ async function entrarComoVisitante(){
 // convite de equipe, quem volta de um link de e-mail/Google e robôs.
 // shortcut: cada visita nova cria um usuário anônimo no banco; limpar os sem lote
 // com uma rotina quando o volume crescer (precisa de migration).
-let ENTRADA_DIRETA_TENTADA=false, CHEGADA_DIRETA=false;
+let ENTRADA_DIRETA_TENTADA=false, LOTE_ENVIANDO=false;
 const NOME_FAZENDA_AUTO='Minha fazenda';
 function deveEntrarDireto(){
   try{
@@ -1186,24 +1267,33 @@ function ajustarBotaoVisitante(){
   b.className = voltou ? 'btn sec' : 'btn';
 }
 function renderFaixaVisitante(){
-  const el=$('visitante-faixa'), app=$('scr-app');
+  const el=$('visitante-faixa');
   if(!el) return;
-  if(!EH_VISITANTE){ el.classList.add('hidden'); el.innerHTML=''; app?.classList.remove('com-visitante'); return; }
-  el.innerHTML=`<span><strong>Crie sua conta e tenha 30 dias grátis.</strong>Você está usando sem cadastro, com até ${LIMITE_VISITANTE} cabeças. O que já lançou vai junto.</span>
-    <span class="vf-acoes"><button type="button" class="btn" onclick="abrirVirarConta()">Criar conta</button>
-    <button type="button" class="vf-entrar" onclick="logout()">Já tenho conta</button></span>`;
-  el.classList.remove('hidden'); app?.classList.add('com-visitante');
+  $('menu-sair').textContent = EH_VISITANTE && !contaRapida() ? 'Já tenho conta' : 'Sair';
+  const mostra = EH_VISITANTE && INICIO_SEM_LOTE===false; // só quando há o que guardar
+  el.innerHTML = mostra ? `<span>${contaRapida()?'Confirme seu e-mail para não perder o que lançou.':'Crie sua conta para não perder o que lançou.'}</span><button type="button" class="btn mini" onclick="abrirVirarConta()">${contaRapida()?'Confirmar':'Criar conta'}</button>` : '';
+  el.classList.toggle('hidden',!mostra);
 }
+let VC_VOLTA='scr-app'; // de onde a pessoa veio, para o "Voltar" devolver ao mesmo lugar
 function abrirVirarConta(motivo){
   if(!EH_VISITANTE) return renderPagamento();
   if(TOUR?.aberto) tourEncerrar();
   $('vc-motivo').innerHTML = motivo ? `<div class="msg ok" style="margin-bottom:12px">${esc(motivo)}</div>` : '';
   msg('vc-msg','');
+  VC_VOLTA = telaAtualId()==='scr-chegada' ? 'scr-chegada' : 'scr-app';
+  registrarToque('conta_aberta');
+  const pend=contaRapida();
+  $('vc-titulo').textContent = pend ? 'Confirme seu e-mail' : 'Crie sua conta 🐂';
+  $('vc-sub').innerHTML = pend ? 'Mandamos um link. Toque nele para não perder o que lançou se trocar de celular. Não chegou? Olhe no spam ou mande de novo.' : 'Você tem <b>30 dias grátis</b> pra testar. Tudo o que você já lançou vai junto.';
+  $('btn-virar-conta').textContent = pend ? 'Mandar o link de novo' : 'Criar conta';
+  $('vc-voltar').textContent = pend ? '← Voltar' : '← Voltar e continuar sem conta';
+  if(FAZENDA?.telefone) $('vc-tel').value=FAZENDA.telefone;
+  if(EMAIL_PENDENTE) $('vc-email').value=EMAIL_PENDENTE;
   screen('scr-virar-conta');
   window.scrollTo({top:0});
 }
 function voltarDoVirarConta(){
-  screen('scr-app');
+  screen(VC_VOLTA);
   renderFaixaVisitante();
 }
 function marcarVirandoConta(){ try{ sessionStorage.setItem('certo_virando_conta','1'); }catch(e){} }
@@ -1219,30 +1309,42 @@ async function virarContaGoogle(){
       : traduzErro(m));
   }
 }
-// E-mail: põe o e-mail neste mesmo usuário. Com a confirmação de e-mail desligada
-// no painel, vale na hora e já pede a senha; ligada, manda o link e a senha é
-// criada quando a pessoa voltar pelo link (flag precisa_senha no user_metadata).
+// Conta rápida (17/12/2026): WhatsApp e e-mail numa tela só, sem senha. O WhatsApp na
+// fazenda já libera o uso sem o limite de visitante (trigger lote_limite_visitante). O
+// e-mail fica à espera do link: até lá o usuário segue anônimo no banco, e é de propósito
+// que não desligamos a confirmação (eh_admin e convite de equipe confiam no e-mail).
+let EMAIL_PENDENTE=null;
+function contaRapida(){ return EH_VISITANTE && !!FAZENDA?.telefone; }
 async function virarContaEmail(){
-  const email=$('vc-email').value.trim();
+  const email=$('vc-email').value.trim(), tel=$('vc-tel').value.trim();
+  if(!telefoneValido(tel)) return msg('vc-msg',MSG_TEL_INVALIDO);
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('vc-msg','Coloque um e-mail válido, por exemplo joao@gmail.com.');
-  const btn=$('btn-virar-conta');
+  const btn=$('btn-virar-conta'), nova=!contaRapida();
   if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
-  marcarVirandoConta();
   try{
-    const {data,error}=await db.auth.updateUser({email, data:{precisa_senha:true}},{emailRedirectTo: window.location.origin + window.location.pathname});
+    await boot();
+    if(!FAZENDA) throw new Error('Failed to fetch');
+    const {data,error}=await db.auth.updateUser({email},{emailRedirectTo: window.location.origin + window.location.pathname});
     if(error) throw error;
-    const u=data?.user;
-    if(u && u.is_anonymous===false && u.email){
-      BOOT_ULTIMO_USER_ID=null; await boot(); return;
+    const r=await db.from('fazenda').update({telefone:tel}).eq('id',FAZENDA.id);
+    if(r.error) throw r.error;
+    FAZENDA.telefone=tel; EMAIL_PENDENTE=email;
+    if(nova){
+      registrarToque('conta_criada');
+      if(window.CertoTrack){ CertoTrack.track('CompleteRegistration'); CertoTrack.track('StartTrial'); }
     }
-    msg('vc-msg',`<b>Falta só confirmar seu e-mail.</b> Mandamos um link para <b>${esc(email)}</b>. Toque nele e volte aqui para criar a senha. Enquanto isso, pode continuar usando. Não chegou em 2 minutos? Olhe no spam.`,'ok');
+    if(data?.user && data.user.is_anonymous===false){ BOOT_ULTIMO_USER_ID=null; await boot(); return; }
+    const lote=tirarLotePendente();
+    if(lote) return await lancarLotePronto(lote);
+    screen('scr-app'); await renderDashboard();
+    pwaToast('Conta criada. Confirme pelo link que mandamos no seu e-mail.');
   }catch(e){
     const m=String(e?.message||'');
     msg('vc-msg', /already (been )?registered|already exists|email_exists/i.test(m)
-      ? 'Esse e-mail já tem conta no Certo Agro. Use outro e-mail, ou saia e entre com ele (o que você lançou sem cadastro não passa para essa conta).'
+      ? 'Esse e-mail já tem conta no Certo Agro. Use outro e-mail, ou saia e entre com ele (o que você lançou sem conta não passa para lá).'
       : traduzErro(m));
   }finally{
-    if(btn){ btn.disabled=false; btn.textContent='Criar conta'; }
+    if(btn){ btn.disabled=false; btn.textContent=contaRapida()?'Mandar o link de novo':'Criar conta'; }
   }
 }
 function pularCriarSenha(){
@@ -1263,6 +1365,132 @@ function avisoErroDaUrl(){
   setTimeout(()=>{ try{ pwaToast(txt); }catch(e){} },1500);
 }
 
+// ---------- chegada: quanto vale o gado (17/12/2026) ----------
+// Teste de 17/12: de 61 visitantes do anúncio, nenhum passou do tutorial que abria
+// sozinho. Agora o valor vem primeiro; guardar e criar conta vêm depois.
+let CHEGADA=null;
+function mostrarChegada(){
+  if(INICIO_SEM_LOTE!==true) return screen('scr-app');
+  // Já está na tela: não redesenha, para não tirar a pessoa do campo que está digitando.
+  if(telaAtualId()!=='scr-chegada') screen('scr-chegada');
+}
+async function calcularChegada(){
+  const n=id=>CertoCalc.parseNumero($(id).value), qtd=Math.round(n('ch-qtd')), peso=n('ch-peso'), uf=$('ch-uf').value;
+  const falha=(t,id)=>{ $('ch-resultado').innerHTML=''; msg('ch-msg',t); registrarToque('chegada_erro',{campo:id}); $(id)?.focus(); };
+  msg('ch-msg','');
+  if(!(qtd>0)) return falha('Coloque quantas cabeças.','ch-qtd');
+  if(!(peso>=30 && peso<=1500)) return falha('Coloque o peso de um animal em quilos, por exemplo 420.','ch-peso');
+  if(!uf) return falha('Escolha o estado.','ch-uf');
+  const btn=$('ch-calcular'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  try{
+    // O preço da @ pede a sessão de visitante, que abre por trás enquanto a pessoa digita.
+    if(!COTACOES_TODAS){ await boot(); if(!COTACOES_TODAS) await loadTicker(); }
+  }catch(e){}
+  btn.disabled=false; btn.textContent='Ver quanto vale';
+  const praca=pracaDoEstado(uf), cot=(COTACOES_TODAS||[]).find(c=>c.praca===praca); // lista vem da mais nova
+  if(!cot) return falha('Não consegui buscar o preço da @ agora. Confira a internet e toque de novo.','ch-calcular');
+  CHEGADA={qtd,peso,uf,praca,cot};
+  const r=CertoCalc.valorRebanho({cabecas:qtd,peso,precoArroba:Number(cot.valor_rs)});
+  $('ch-resultado').innerHTML=`<div class="card hero" id="ch-hero" tabindex="-1">
+      <h3>Seu gado vale hoje</h3>
+      <div class="big">${brl0(r.valor)}</div>
+      <p>${qtd} ${qtd===1?'cabeça':'cabeças'} × ${num(r.arrobasCab,2)} @ × ${brl(cot.valor_rs)}</p>
+      <p style="opacity:.85;font-size:13px">@ do boi gordo, praça ${esc(pracaNome(praca))}, ${fmtData(cot.data)}, Scot Consultoria. Conta com 53 kg de carne a cada 100 kg de boi vivo.</p>
+      ${cotacaoVelha(cot.data)?'<p><b>Esse preço está parado há alguns dias. Confira com seu frigorífico.</b></p>':''}
+    </div>
+    <div class="card">
+      <label for="ch-compra">E quanto você pagou por todos? (R$)</label>
+      <input id="ch-compra" inputmode="decimal" autocomplete="off" placeholder="Se quiser ver quanto sobra" oninput="chegadaSobra()" />
+      <div id="ch-sobra" aria-live="polite"></div>
+      <button type="button" class="btn btn-grande" id="ch-guardar" onclick="guardarChegada()">Guardar e acompanhar este lote</button>
+      <div class="ajuda center">Depois é só anotar peso e gasto. O app diz se vale vender agora ou esperar.</div>
+    </div>`;
+  registrarToque('chegada_calculou',{cabecas:qtd,uf});
+  const h=$('ch-hero'); h.focus({preventScroll:true}); h.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function chegadaSobra(){
+  const compra=CertoCalc.parseNumero($('ch-compra').value);
+  if(!(compra>0)){ $('ch-sobra').innerHTML=''; return; }
+  const r=CertoCalc.valorRebanho({cabecas:CHEGADA.qtd,peso:CHEGADA.peso,precoArroba:Number(CHEGADA.cot.valor_rs),compra});
+  $('ch-sobra').innerHTML=`<div class="chegada-linha" style="margin-top:10px"><span>${r.sobra<0?'Falta (prejuízo)':'Sobra hoje'}</span><b class="${r.sobra<0?'neg':''}">${brl0(Math.abs(r.sobra))}</b></div>
+    <div class="chegada-linha"><span>Menor preço da @ para não perder</span><b>${brl(r.precoMinimo)}</b></div>
+    <div class="ajuda">Ainda sem ração, sal, vacina e mão de obra. No app você anota e a conta se ajusta.</div>`;
+}
+async function guardarChegada(){
+  if(LOTE_ENVIANDO || !CHEGADA) return;
+  const compra=CertoCalc.parseNumero($('ch-compra').value), {qtd,peso,uf,praca}=CHEGADA;
+  registrarToque('chegada_guardar',{cabecas:qtd});
+  const campos={'nl-nome':'Meu primeiro lote','nl-qtd':qtd,'nl-peso':peso,'nl-uf':uf,'nl-compra':compra>0?compra:''};
+  LOTE_ENVIANDO=true; $('ch-guardar').disabled=true;
+  try{
+    await boot();
+    if(!FAZENDA) return msg('ch-sobra','Não consegui guardar agora. Confira a internet e toque de novo.');
+    if(qtd>LIMITE_VISITANTE && !contaRapida()){
+      // A fazenda já fica com o estado certo para quando a conta for criada.
+      const local={estado:uf,praca_referencia:praca};
+      const {error}=await db.from('fazenda').update(local).eq('id',FAZENDA.id);
+      if(!error) Object.assign(FAZENDA,local);
+      guardarLotePendente(campos);
+      return abrirVirarConta(MOTIVO_LIMITE(qtd));
+    }
+    FAZENDA.praca_referencia=null; // faz o formulário pedir (e gravar) o estado escolhido aqui
+    await lancarLotePronto(campos);
+  } finally { LOTE_ENVIANDO=false; const b=$('ch-guardar'); if(b) b.disabled=false; }
+}
+async function chegadaVerExemplo(){
+  registrarToque('chegada_exemplo');
+  await boot(); if(!FAZENDA) return msg('ch-msg','Não consegui abrir agora. Confira a internet e toque de novo.');
+  screen('scr-app');
+  const d=$('inicio-mais'); if(d){ d.open=true; d.scrollIntoView({block:'start'}); }
+}
+async function chegadaEntrar(){ await boot(); logout(); }
+
+// Lote que espera a conta (passou do limite sem conta): os campos do formulário ficam
+// neste aparelho por 7 dias e o lote entra sozinho quando a conta nasce.
+const LOTE_PENDENTE_CHAVE='certo_lote_pendente';
+const MOTIVO_LIMITE=n=>`Seu lote de ${n} cabeças já está anotado. Sem conta dá para guardar até ${LIMITE_VISITANTE} cabeças: crie a sua e ele entra sozinho.`;
+function guardarLotePendente(campos){ try{ localStorage.setItem(LOTE_PENDENTE_CHAVE,JSON.stringify({campos,u:USUARIO_ID,t:Date.now()})); }catch(e){} }
+function tirarLotePendente(){
+  try{
+    const o=JSON.parse(localStorage.getItem(LOTE_PENDENTE_CHAVE)||'null');
+    // Só vale para o mesmo usuário: celular emprestado não lança lote de outra pessoa.
+    if(!o || o.u!==USUARIO_ID) return null;
+    localStorage.removeItem(LOTE_PENDENTE_CHAVE);
+    return Date.now()-o.t<7*MS_DIA ? o.campos : null;
+  }catch(e){ return null; }
+}
+async function tirarLoteDoUsuario(){
+  const {data}=await db.auth.getSession(), o=data?.session?.user?.user_metadata?.lote_pendente;
+  if(!o) return null;
+  // Apaga antes de lançar: se apagar falhar, melhor não lançar do que lançar duas vezes.
+  const {error}=await db.auth.updateUser({data:{lote_pendente:null}});
+  if(error) return null;
+  return Date.now()-o.t<30*MS_DIA ? o.campos : null;
+}
+// Usa o próprio formulário "Novo lote": mesma validação, e se algo falhar a pessoa
+// vê tudo preenchido com o aviso em cima do botão.
+async function lancarLotePronto(campos){
+  screen('scr-app'); novoLote();
+  for(const id in campos){ const el=/^nl-/.test(id) && $(id); if(el) el.value=campos[id]; }
+  window.scrollTo(0,0);
+  await salvarLote();
+  $('lote-hero')?.insertAdjacentHTML('afterend','<div class="msg ok" role="status">Lote guardado. Para mudar o nome ou a data, toque em <b>Editar</b>.</div>');
+}
+function contaParaGuardarLote(){
+  const campos={};
+  document.querySelectorAll('#nl-card input[id^="nl-"],#nl-card select').forEach(el=>{ if(!el.id.endsWith('-cal')) campos[el.id]=el.value; });
+  if(!contaRapida()){ guardarLotePendente(campos); return abrirVirarConta(MOTIVO_LIMITE(campos['nl-qtd'])); }
+  // O banco ainda barrou: o lote vai com o usuário, porque o link do e-mail costuma abrir
+  // em outro navegador (fora do Facebook), onde este aparelho não guardou nada.
+  db.auth.updateUser({data:{lote_pendente:{campos,t:Date.now()}}}).then(({error})=>{ if(error) guardarLotePendente(campos); });
+  abrirVirarConta(`Seu lote de ${campos['nl-qtd']} cabeças está anotado. Ele entra sozinho quando você tocar no link do e-mail.`);
+}
+function avisoLimiteVisitante(el){
+  const n=parseInt(el.value,10);
+  $('nl-limite').innerHTML = EH_VISITANTE && !contaRapida() && n>LIMITE_VISITANTE
+    ? `<div class="msg ok">Sem conta dá para guardar até ${LIMITE_VISITANTE} cabeças. Preencha o resto e, no fim, crie sua conta: o lote vai junto.</div>` : '';
+}
+
 // ---------- esqueci minha senha ----------
 let MODO_RECUPERACAO = /type=recovery/.test(window.location.hash);
 async function esqueciSenha(){
@@ -1273,6 +1501,16 @@ async function esqueciSenha(){
   btn.disabled=false;
   if(error) return msg('login-msg',traduzErro(error.message));
   msg('login-msg','Enviamos um link pro teu e-mail. Abre lá e clica pra criar a senha nova. 📧','ok');
+}
+// Conta rápida (17/12/2026) nasce sem senha: entra em outro aparelho por este link.
+async function entrarPorLink(){
+  const email=$('in-email').value.trim();
+  if(!email) return msg('login-msg','Escreva seu e-mail no campo acima e toque de novo.');
+  const btn=$('btn-link'); btn.disabled=true;
+  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo: window.location.origin + window.location.pathname}});
+  btn.disabled=false;
+  if(error && !/signups not allowed|user not found/i.test(error.message||'')) return msg('login-msg',traduzErro(error.message));
+  msg('login-msg','Se esse e-mail tem conta, o link chega em instantes. Abra o e-mail neste aparelho e toque nele. Olhe também no spam.','ok');
 }
 async function salvarNovaSenha(){
   const s1=$('ns-senha').value, s2=$('ns-senha2').value;
@@ -1324,6 +1562,8 @@ async function bootReal(){
     ENTRADA_DIRETA_TENTADA=true;
     const r=await db.auth.signInAnonymously({options:{data: window.CertoTrack ? CertoTrack.utmsCadastro() : {}}});
     if(!r.error) user=r.data?.user||null;
+    // Sem internet na chegada: a pessoa continua na tela e o botão tenta de novo.
+    else if(telaAtualId()==='scr-chegada'){ ENTRADA_DIRETA_TENTADA=false; return; }
   }
   if(!user){ BOOT_ULTIMO_USER_ID=null; screen('scr-login'); return; }
   if(user.id===BOOT_ULTIMO_USER_ID){
@@ -1332,6 +1572,7 @@ async function bootReal(){
     return;
   }
   EH_VISITANTE = user.is_anonymous===true;
+  EMAIL_PENDENTE = user.new_email||null;
   // Dicas por tela: só para quem está começando (sem cadastro ou conta de até 30 dias).
   DICAS_ATIVAS = EH_VISITANTE || (Date.now()-new Date(user.created_at||0).getTime()) < 30*MS_DIA;
   // Aparelho de quem tem conta: sem sessão, abre o login (não uma fazenda vazia).
@@ -1375,7 +1616,7 @@ async function bootReal(){
     if(CONVITE_RESULTADO && !CONVITE_RESULTADO.ok){ mostrarTelaConvite(CONVITE_RESULTADO); return; }
     if(EH_VISITANTE && !CONVITE_RESULTADO){
       const f=await criarFazendaVisitante();
-      if(f){ FAZENDAS=[f]; CHEGADA_DIRETA=true; }
+      if(f){ FAZENDAS=[f]; } 
     }
   }
   if(!FAZENDAS.length && !FAZENDAS_EQUIPE.length){
@@ -1403,7 +1644,10 @@ async function bootReal(){
     screen('scr-faz'); return;
   }
   renderSeletorFazenda();
-  screen('scr-app');
+  // Visitante sem lote fica na chegada (quanto vale o gado); o resto abre o app.
+  // calcPendente() é lido antes: renderDashboard() gasta os números da calculadora da /lp/.
+  const abreChegada = EH_VISITANTE && !CONVITE_RESULTADO && !voltouDoPagamento && !calcPendente();
+  if(!abreChegada) screen('scr-app');
   registrarAcesso();
   renderBannerConvite(CONVITE_RESULTADO);
   loadTicker();
@@ -1414,8 +1658,7 @@ async function bootReal(){
     // App simples (09/11/2026): o tutorial não abre mais sozinho. Quem quiser
     // toca em "Ver como funciona" (Início vazio e Ajuda).
     await renderDashboard();
-    // Chegou direto: o passo a passo curto leva ao primeiro lote.
-    if(CHEGADA_DIRETA){ CHEGADA_DIRETA=false; DICA_PAUSA=true; iniciarTour('chegada').finally(()=>{ DICA_PAUSA=false; }); }
+    if(abreChegada) mostrarChegada();
   }
 }
 
@@ -2469,6 +2712,7 @@ function renderGraficoCotacao(praca,hist){
   if(CHARTS_COT[praca]){ CHARTS_COT[praca].destroy(); delete CHARTS_COT[praca]; }
   const asc=[...hist].sort((a,b)=>a.data.localeCompare(b.data));
   if(asc.length<2) return;
+  if(typeof Chart==='undefined') return carregarChart().then(()=>renderGraficoCotacao(praca,hist),()=>{});
   CHARTS_COT[praca]=new Chart(ctx,{
     type:'line',
     data:{labels:asc.map(h=>fmtData(h.data).slice(0,5)),
@@ -2605,7 +2849,7 @@ function renderBoasVindas(){
   if(EH_VISITANTE){
     $('bv-titulo').textContent='Pronto, pode usar! 🐂';
     $('bv-prazo').textContent='Você está usando sem cadastro.';
-    $('bv-sub').textContent=`Dá para lançar até ${LIMITE_VISITANTE} cabeças. Crie sua conta quando quiser e ganhe 30 dias grátis, sem cartão.`;
+    $('bv-sub').textContent=`Dá para lançar até ${LIMITE_VISITANTE} cabeças. Crie sua conta quando quiser e ganhe 30 dias grátis.`;
     $('bv-fim').textContent='Quando criar a conta, tudo o que você lançou vai junto.';
     $('bv-link').textContent='Criar minha conta agora';
     renderInstalarBoasVindas();
@@ -2613,7 +2857,7 @@ function renderBoasVindas(){
     return;
   }
   $('bv-titulo').textContent='Seu teste começou! 🐂';
-  $('bv-sub').textContent='Não pedimos cartão.';
+  $('bv-sub').textContent='';
   $('bv-fim').textContent='Quando o teste acabar, seus dados continuam salvos e visíveis. Pra seguir lançando, é só escolher um plano.';
   $('bv-link').textContent='Ver os planos';
   $('bv-prazo').textContent = estado.fimTexto
@@ -2748,11 +2992,17 @@ async function renderConta(){
     </div>
     <div class="card" style="max-width:560px">
       <h3>Meu plano</h3>
+      ${contaRapida()?`<p>Você está nos 30 dias grátis. Falta confirmar seu e-mail${EMAIL_PENDENTE?` (<b>${esc(EMAIL_PENDENTE)}</b>)`:''}: é ele que deixa entrar de outro celular e assinar um plano.</p>
+      <button class="btn" style="margin-top:14px" onclick="abrirVirarConta()">Confirmar e-mail</button>
+      <button class="btn sec" style="margin-top:10px" onclick="renderPagamento()">Ver planos e preços</button>`:EH_VISITANTE?`<p>Você está usando sem conta, com até ${LIMITE_VISITANTE} cabeças. Crie a sua e use 30 dias grátis, sem esse limite. O que já lançou vai junto.</p>
+      <button class="btn" style="margin-top:14px" onclick="abrirVirarConta()">Criar conta</button>
+      <button class="btn sec" style="margin-top:10px" onclick="renderPagamento()">Ver planos e preços</button>`:`
       ${extra?`<p class="mut" style="font-size:14px;margin-bottom:10px">O plano da sua conta fica na fazenda <strong>${esc(nomeFazendaCobranca())}</strong> e vale para todas as suas fazendas.</p>`:''}
       ${renderResumoPlano()}
       ${qtdFazPlano>1?`<p class="mut" style="font-size:13px;margin-top:6px">As cabeças das suas ${qtdFazPlano} fazendas somam no limite do plano.</p>`:''}
       <button class="btn" style="margin-top:14px" onclick="renderPagamento()">${ASSINATURA_ATUAL?'Ver planos e alterar':'Escolher meu plano'}</button>
       ${renderCancelamento()}
+      `}
     </div>
     ${cartaoFazendasHTML()}
     ${cartaoEquipeHTML()}`;
@@ -2939,7 +3189,6 @@ async function garantirPlanosCarregados(){
 }
 async function renderPagamento(){
   if(ehEquipe()) return renderLotesEquipe(); // funcionário não vê plano, venda, simulador nem edita lote
-  if(EH_VISITANTE) return abrirVirarConta('Para escolher um plano, crie sua conta primeiro. Você ganha 30 dias grátis.');
   setNav('conta');
   await garantirPlanosCarregados();
   // ATENÇÃO — isto aqui já esteve errado e custou caro. O checkout do plano mensal
@@ -2954,7 +3203,8 @@ async function renderPagamento(){
   const bloqueioHtml = MODO_LEITURA ? `<div class="msg err">
       <strong>Seu teste terminou.</strong> Seus ${lotesN} ${lotesN===1?'lote':'lotes'} e ${lancN} ${lancN===1?'lançamento':'lançamentos'} continuam salvos e visíveis aqui. Escolha um plano pra voltar a lançar.
     </div>` : '';
-  $('app-body').innerHTML=`<div class="nome" style="font-size:20px;margin:10px 0 4px">💳 Escolha seu plano</div>
+  $('app-body').innerHTML=`<div class="nome" style="font-size:20px;margin:10px 0 4px">💳 ${EH_VISITANTE?'Planos e preços':'Escolha seu plano'}</div>
+    ${EH_VISITANTE && !contaRapida()?'<div class="msg ok">Crie sua conta e use 30 dias grátis antes de escolher.</div>':''}
     ${bloqueioHtml}
     <p class="mut" style="margin-bottom:14px">O Certo Agro cresce junto com o tamanho do seu rebanho. O pagamento acontece no Mercado Pago.</p>
     <div class="tabs ciclo-toggle">
@@ -2991,6 +3241,8 @@ function confirmarPlanoApertado(plano){
 }
 
 async function iniciarPagamento(planoId, jaAvisado){
+  if(contaRapida()) return abrirVirarConta('Para assinar, confirme antes seu e-mail. É nele que a sua conta fica guardada.');
+  if(EH_VISITANTE) return abrirVirarConta('Crie sua conta e teste 30 dias grátis. O plano você assina depois, se gostar.');
   const msgEl='pagamento-msg';
   // Feedback NO PRÓPRIO botão clicado, antes de qualquer await — a chamada ao
   // gateway leva 1-2s e sem isso o clique parecia morto (reclamação real).
@@ -3064,7 +3316,7 @@ async function salvarConta(){
 
 // ---------- admin (uso interno — quem está na tabela admin_sistema) ----------
 const ADMIN_STATUS_OPCOES=['trial','cortesia','ativa','vencida','cancelada'];
-let ADMIN_PLANOS=null;
+let ADMIN_PLANOS=null, ADMIN_CLIENTES=[];
 
 // ---------- admin: sub-abas (Clientes / Leads) ----------
 // Aba nova dentro do Admin que já existe — não ferramenta separada: auth já
@@ -3107,6 +3359,7 @@ async function renderAdmin(){
   ]);
   if(error){ body.innerHTML=adminTabsHtml()+`<div class="msg err">${esc(error.message)}</div>`; return; }
   ADMIN_PLANOS=planos||[];
+  ADMIN_CLIENTES=clientes||[];
   const total=clientes.length;
   const ativos=clientes.filter(c=>c.status_engajamento==='ativo').length;
   const risco=clientes.filter(c=>c.status_engajamento==='risco').length;
@@ -3153,6 +3406,8 @@ async function renderAdmin(){
           <div class="kpi"><div class="lbl">Última atividade</div><div class="val">${c.dias_desde_atividade!=null?c.dias_desde_atividade+'d atrás':'—'}</div></div>
           <div class="kpi"><div class="lbl">Último login</div><div class="val" style="font-size:14px">${c.ultimo_login?fmtData(String(c.ultimo_login).slice(0,10)):'—'}</div></div>
         </div>
+
+        <button class="btn mini" style="margin-top:12px" data-acao="lancar-lote" data-fazenda="${esc(fid)}">🐂 Lançar lote para este cliente</button>
 
         <!-- 11/12/2026: cadastro aberto desde 14/09, então a lista beta saiu da vista.
              acesso_liberado() hoje é "select true"; fica recolhida (não apagada) caso o cadastro volte a ser por convite. -->
@@ -3302,6 +3557,8 @@ function ligarAcoesAdmin(raiz){
       if(d.acao==='toggle-acesso')      adminToggleAcesso(d.email, d.valor==='true', btn);
       else if(d.acao==='liberar-fila')  adminLiberarDaFila(d.email, btn);
       else if(d.acao==='salvar-assinatura') adminSalvarAssinatura(d.fazenda);
+      else if(d.acao==='lancar-lote')   renderAdminLancarLote(d.fazenda);
+      else if(d.acao==='criar-fazenda-cliente') renderAdminCriarFazenda(d.email);
     });
   });
 }
@@ -3327,7 +3584,10 @@ function renderFilaEspera(pendentes){
             · ${p.email_confirmado?'e-mail confirmado ✅':'e-mail ainda não confirmado ⚠️'}
           </div>
         </div>
-        <button class="btn mini" data-acao="liberar-fila" data-email="${esc(email)}">Liberar acesso</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn mini" data-acao="criar-fazenda-cliente" data-email="${esc(email)}">🐂 Criar fazenda e lançar lote</button>
+          <button class="btn mini sec" data-acao="liberar-fila" data-email="${esc(email)}">Liberar acesso</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -3368,6 +3628,190 @@ async function adminSalvarAssinatura(fazendaId){
   if(error) return msg('adm-msg-'+fazendaId,error.message);
   msg('adm-msg-'+fazendaId,'Salvo! ✅','ok');
   setTimeout(renderAdmin,600);
+}
+
+// ---------- admin: lançar lote na fazenda do cliente (18/12/2026) ----------
+// Pedido da Luciana: o pecuarista entra com Google, passa os números por
+// telefone/planilha e ela cadastra o primeiro lote por ele. Tudo vai pelas
+// RPCs admin_lancar_lotes / admin_criar_fazenda_cliente (SECURITY DEFINER,
+// portão eh_admin, cada linha registrada em admin_lancamento com o e-mail de
+// quem lançou). Ninguém entra na conta do cliente nem vê senha dele.
+let ADMIN_LANC=null; // {fazenda_id, nome, owner_email, praca_referencia}
+let ADMIN_LANC_PLANILHA=null;
+function adminFazendaPorId(fid){ return (ADMIN_CLIENTES||[]).find(c=>c.fazenda_id===fid)||null; }
+function adminVoltarHtml(){ return '<button class="back" onclick="renderAdmin()">← Voltar ao Admin</button>'; }
+function adminUfSelectHtml(id){
+  return `<select id="${id}"><option value="">Escolha o estado</option>${UFS.map(u=>`<option>${u}</option>`).join('')}</select>`;
+}
+function renderAdminCriarFazenda(email){
+  setNav('admin');
+  const body=$('app-body');
+  body.innerHTML=adminVoltarHtml()+`<div class="card">
+    <h3>Criar a fazenda do cliente</h3>
+    <p class="mut">Conta <b>${esc(email)}</b> entrou e ainda não tem fazenda. A fazenda nasce no nome dele (o teste grátis começa hoje) e fica registrado que foi você que criou.</p>
+    <label for="acf-nome">Nome da fazenda</label><input id="acf-nome" type="text" placeholder="Ex: Fazenda Boa Vista" />
+    <label for="acf-uf">Estado</label>${adminUfSelectHtml('acf-uf')}
+    <div class="ajuda">Define a praça do preço da @, igual quando o cliente cadastra sozinho.</div>
+    <div id="acf-msg"></div>
+    <button class="btn btn-grande" id="acf-btn" style="margin-top:16px">Criar fazenda e seguir para o lote</button>
+  </div>`;
+  $('acf-btn').addEventListener('click',()=>adminCriarFazendaCliente(email));
+}
+async function adminCriarFazendaCliente(email){
+  const nome=$('acf-nome').value.trim(), uf=$('acf-uf').value;
+  if(!nome) return msg('acf-msg','Escreva o nome da fazenda.');
+  if(!uf) return msg('acf-msg','Escolha o estado.');
+  const btn=$('acf-btn'); btn.disabled=true; btn.textContent='Criando…';
+  const praca=pracaDoEstado(uf);
+  const {data:fid,error}=await db.rpc('admin_criar_fazenda_cliente',{p_email:email,p_nome:nome,p_estado:uf,p_praca:praca});
+  if(error){ btn.disabled=false; btn.textContent='Criar fazenda e seguir para o lote'; return msg('acf-msg',esc(error.message)); }
+  ADMIN_LANC={fazenda_id:fid, nome, owner_email:email, praca_referencia:praca};
+  renderAdminLancarLote(fid);
+}
+function renderAdminLancarLote(fid){
+  setNav('admin');
+  const c=adminFazendaPorId(fid);
+  if(c) ADMIN_LANC={fazenda_id:c.fazenda_id, nome:c.nome, owner_email:c.owner_email, praca_referencia:c.praca_referencia};
+  if(!ADMIN_LANC || ADMIN_LANC.fazenda_id!==fid) return renderAdmin();
+  ADMIN_LANC_PLANILHA=null;
+  const f=ADMIN_LANC;
+  const catOpts=CATEGORIAS_DINHEIRO.filter(x=>x.chave!=='compra').map(x=>`<option value="${x.chave}">${esc(x.nome)}</option>`).join('');
+  const body=$('app-body');
+  body.innerHTML=adminVoltarHtml()+`<div class="card">
+    <h3>Lançar lote para o cliente</h3>
+    <div class="msg ok" style="display:block;line-height:1.45">Fazenda <b>${esc(f.nome)||'—'}</b> · ${esc(f.owner_email)||'sem e-mail'}.<br>
+      O lote vai para a conta dele e aparece quando ele abrir o app. Fica registrado que foi você que lançou.</div>
+    ${f.praca_referencia?'':`<label for="al-uf">Em que estado fica a fazenda?</label>${adminUfSelectHtml('al-uf')}
+      <div class="ajuda">A fazenda ainda não tem praça. Sem ela o app não mostra o preço da @.</div>`}
+    <label for="al-nome">Nome do lote</label><input id="al-nome" type="text" placeholder="Ex: Garrotes do pasto de cima" />
+    <label for="al-qtd">Quantas cabeças?</label><input id="al-qtd" type="number" inputmode="numeric" min="1" placeholder="Ex: 40" />
+    <label for="al-peso">Peso de cada animal quando chegou (kg)</label><input id="al-peso" type="number" inputmode="decimal" min="1" placeholder="Ex: 360" />
+    <label for="al-data">Dia em que o gado chegou</label>${campoDataHTML('al-data', hoje())}
+    <label for="al-compra">Quanto pagou por todos (R$)</label><input id="al-compra" type="number" inputmode="decimal" min="0" placeholder="Em branco se não souber; 0 se nasceu na fazenda" />
+    <details class="mais-detalhes" style="margin-top:14px">
+      <summary style="cursor:pointer;font-weight:700;color:var(--verde);min-height:44px;display:flex;align-items:center">Fase, sistema e rendimento (já vêm preenchidos)</summary>
+      <label for="al-fase">Fase</label><select id="al-fase"><option value="engorda">Engorda</option><option value="recria">Recria</option><option value="cria">Cria</option></select>
+      <label for="al-sist">Sistema</label><select id="al-sist"><option value="pasto">Pasto</option><option value="semiconfinamento">Semiconfinamento</option><option value="confinamento">Confinamento</option></select>
+      <label for="al-rend">Rendimento de carcaça (%)</label><input id="al-rend" type="number" value="53" />
+    </details>
+    <div class="section-title" style="margin:18px 0 6px">Pesagem mais recente (opcional)</div>
+    <div class="ajuda">Com ela o app já mostra o ganho de peso por dia e o valor do lote hoje.</div>
+    <div class="grid2">
+      <div><label for="al-pes-peso">Peso médio (kg)</label><input id="al-pes-peso" type="number" inputmode="decimal" min="1" placeholder="Ex: 430" /></div>
+      <div><label for="al-pes-data">Dia da pesagem</label>${campoDataHTML('al-pes-data', hoje())}</div>
+    </div>
+    <div class="section-title" style="margin:18px 0 6px">Um gasto (opcional)</div>
+    <div class="ajuda">Ex: o sal e a ração do mês. Com ele o app mostra o custo da @.</div>
+    <div class="grid2">
+      <div><label for="al-cus-valor">Valor (R$)</label><input id="al-cus-valor" type="number" inputmode="decimal" min="0" placeholder="Ex: 2500" /></div>
+      <div><label for="al-cus-cat">Com o quê?</label><select id="al-cus-cat">${catOpts}</select></div>
+    </div>
+    <label for="al-cus-data">Dia do gasto</label>${campoDataHTML('al-cus-data', hoje())}
+    <div id="al-msg"></div>
+    <button class="btn btn-grande" id="al-btn" style="margin-top:16px">Lançar na fazenda do cliente</button>
+  </div>
+  <div class="card">
+    <h3>Ou suba a planilha do cliente</h3>
+    <p class="mut">Mesmo modelo da importação do app: <b>${COLUNAS_MODELO.map(esc).join(' · ')}</b>. Linhas sem nome ou sem quantidade ficam de fora.</p>
+    <div class="file-drop"><input type="file" id="al-file" accept=".xlsx,.xls,.csv" /></div>
+    <div id="al-imp-msg"></div>
+    <div id="al-imp-preview"></div>
+  </div>`;
+  $('al-btn').addEventListener('click',adminLancarLoteForm);
+  $('al-file').addEventListener('change',adminLerPlanilhaCliente);
+}
+function adminUfPraca(msgId){
+  const sel=$('al-uf');
+  if(!sel) return {ok:true, estado:null, praca:null};
+  const uf=sel.value;
+  if(!uf){ msg(msgId,'Escolha o estado da fazenda.'); return {ok:false}; }
+  return {ok:true, estado:uf, praca:pracaDoEstado(uf)};
+}
+async function adminEnviarLotes(lotes, local, msgId, btn, textoBtn){
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  const {data,error}=await db.rpc('admin_lancar_lotes',{
+    p_fazenda_id:ADMIN_LANC.fazenda_id, p_lotes:lotes, p_estado:local.estado, p_praca:local.praca
+  });
+  if(error){ btn.disabled=false; btn.textContent=textoBtn; msg(msgId,esc(error.message)); return false; }
+  if(local.praca) ADMIN_LANC.praca_referencia=local.praca;
+  const n=Number(data?.lotes||lotes.length);
+  $('app-body').innerHTML=adminVoltarHtml()+`<div class="card center">
+    <h3>Pronto ✅</h3>
+    <p>${n===1?'1 lote lançado':n+' lotes lançados'} na fazenda <b>${esc(ADMIN_LANC.nome)||'—'}</b> (${esc(ADMIN_LANC.owner_email)||'sem e-mail'}).</p>
+    <p class="mut">Ele vê ao abrir o Certo Agro com a conta dele. Ficou registrado que foi você que lançou.</p>
+    <button class="btn" style="margin-top:12px" onclick="renderAdminLancarLote('${esc(ADMIN_LANC.fazenda_id)}')">Lançar outro lote</button>
+  </div>`;
+  window.scrollTo(0,0);
+  return true;
+}
+async function adminLancarLoteForm(){
+  const falha=t=>msg('al-msg',t);
+  const local=adminUfPraca('al-msg'); if(!local.ok) return;
+  const nome=$('al-nome').value.trim();
+  const qtd=parseInt($('al-qtd').value,10);
+  const peso=parseFloat($('al-peso').value);
+  const compraRaw=$('al-compra').value.trim();
+  const compra=compraRaw===''?null:parseFloat(compraRaw);
+  const rend=parseFloat($('al-rend').value)||53;
+  if(!nome) return falha('Dê um nome ao lote.');
+  if(!(qtd>0)) return falha('Coloque quantas cabeças tem o lote.');
+  if(!(peso>0)) return falha('Coloque o peso de chegada, em kg. Pode ser no olho.');
+  if(compra!=null && (isNaN(compra) || compra<0)) return falha('O valor pago precisa ser um número. Se não sabe, deixe em branco.');
+  if(rend<40 || rend>60) return falha('O rendimento de carcaça precisa ficar entre 40 e 60%. Não sabe? Deixe 53.');
+  const dEnt=lerData('al-data'); if(!dEnt.ok) return falha(dEnt.erro);
+  const lote={nome, qtd_animais:qtd, fase:$('al-fase').value, sistema:$('al-sist').value,
+    data_entrada:dEnt.iso, peso_entrada_medio_kg:peso, custo_compra_total:compra, rendimento_carcaca:rend/100};
+  const pesoAtualRaw=$('al-pes-peso').value.trim();
+  if(pesoAtualRaw!==''){
+    const pa=parseFloat(pesoAtualRaw);
+    if(!(pa>0)) return falha('O peso da pesagem precisa ser um número em kg.');
+    const dPes=lerData('al-pes-data'); if(!dPes.ok) return falha(dPes.erro.replace('em que o gado chegou','da pesagem'));
+    if(dPes.iso<dEnt.iso) return falha('A pesagem não pode ser antes do dia em que o gado chegou.');
+    lote.pesagem={data:dPes.iso, peso_medio_kg:pa};
+  }
+  const gastoRaw=$('al-cus-valor').value.trim();
+  if(gastoRaw!==''){
+    const v=parseFloat(gastoRaw);
+    if(isNaN(v) || v<0) return falha('O valor do gasto precisa ser um número.');
+    const dCus=lerData('al-cus-data'); if(!dCus.ok) return falha(dCus.erro.replace('em que o gado chegou','do gasto'));
+    lote.custo={data:dCus.iso, categoria:$('al-cus-cat').value, valor:v};
+  }
+  await adminEnviarLotes([lote], local, 'al-msg', $('al-btn'), 'Lançar na fazenda do cliente');
+}
+function adminLerPlanilhaCliente(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  msg('al-imp-msg',''); $('al-imp-preview').innerHTML='';
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    try{
+      await carregarXLSX();
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      const linhas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:null});
+      if(!linhas.length) return msg('al-imp-msg','Planilha vazia.');
+      ADMIN_LANC_PLANILHA=lotesDasLinhas(linhas);
+      const validas=ADMIN_LANC_PLANILHA.filter(l=>l.nome && l.qtd_animais>0);
+      const rows=ADMIN_LANC_PLANILHA.map(l=>{
+        const ok=l.nome && l.qtd_animais>0;
+        return `<tr class="${ok?'':'bad'}"><td>${esc(l.nome)||'— sem nome —'}</td><td>${esc(l.fase)}</td>
+          <td>${l.qtd_animais??'— falta —'}</td><td>${fmtData(l.data_entrada)}</td><td>${num(l.peso_entrada_medio_kg,0)}</td><td>${brl(l.custo_compra_total)}</td></tr>`;
+      }).join('');
+      $('al-imp-preview').innerHTML=`<p class="mut" style="margin-top:10px">${validas.length} de ${ADMIN_LANC_PLANILHA.length} linhas prontas.</p>
+        <div style="overflow-x:auto"><table class="imp"><tr><th>Nome</th><th>Fase</th><th>Qtd</th><th>Entrada</th><th>Peso kg</th><th>Custo</th></tr>${rows}</table></div>
+        <button class="btn" id="al-imp-btn" style="margin-top:12px" ${validas.length?'':'disabled'}>Lançar ${validas.length} lote(s) na fazenda do cliente</button>`;
+      const b=$('al-imp-btn'); if(b) b.addEventListener('click',adminImportarPlanilhaCliente);
+    }catch(err){ msg('al-imp-msg','Não consegui ler esse arquivo: '+esc(err.message)); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+async function adminImportarPlanilhaCliente(){
+  const local=adminUfPraca('al-imp-msg'); if(!local.ok) return;
+  const validas=(ADMIN_LANC_PLANILHA||[]).filter(l=>l.nome && l.qtd_animais>0);
+  if(!validas.length) return;
+  if(validas.length>200) return msg('al-imp-msg','No máximo 200 lotes por vez. Divida a planilha.');
+  const ruim=validas.find(l=>!(l.rendimento_carcaca>=0.40 && l.rendimento_carcaca<=0.60));
+  if(ruim) return msg('al-imp-msg',`O lote "${esc(ruim.nome)}" está com rendimento fora de 40 a 60%. Corrija na planilha.`);
+  const n=validas.length;
+  await adminEnviarLotes(validas, local, 'al-imp-msg', $('al-imp-btn'), `Lançar ${n} lote(s) na fazenda do cliente`);
 }
 
 // ---------- admin: leads (CRM do funil de WhatsApp) ----------
@@ -3614,6 +4058,10 @@ async function renderDashboard(){
   // Faixa e convite de instalar só aparecem para quem já tem lote: no primeiro
   // acesso nada disputa com o botão "Cadastrar meu primeiro lote".
   INICIO_SEM_LOTE=!todos.length;
+  renderFaixaVisitante();
+  // Criou a conta para guardar um lote maior: ele entra agora, sem digitar de novo.
+  const pendente = !EH_VISITANTE && podeEditar() && (await tirarLoteDoUsuario() || tirarLotePendente());
+  if(pendente) return lancarLotePronto(pendente);
   atualizarFaixaInstalar(viewAtual()==='dash');
   if(!INICIO_SEM_LOTE) agendarConvite();
   // Início vazio (app simples): uma frase e um botão. O exemplo Santa Helena
@@ -3921,11 +4369,14 @@ const ROTULOS_VALOR={id:'rotulosValor', afterDatasetsDraw(chart,args,opts){
   });
   ctx.restore();
 }};
-let CHARTS_DIN={};
+let CHARTS_DIN={}, DIN_PEDIDO=null;
 function desenharGraficosDinheiro(d){
   Object.values(CHARTS_DIN).forEach(c=>{ try{ c.destroy(); }catch(e){} });
   CHARTS_DIN={};
-  if(!d || typeof Chart==='undefined') return;
+  if(!d) return;
+  // Enquanto baixava, outra tela pode ter pedido o gráfico dela: vale o último pedido.
+  DIN_PEDIDO=d;
+  if(typeof Chart==='undefined') return carregarChart().then(()=>{ if(DIN_PEDIDO===d) desenharGraficosDinheiro(d); },()=>{});
   const texto=corToken('--texto','#17241D'), cinza=corToken('--cinza','#6b6f68'), grade=corToken('--graf-grade','#e1e0d9');
   const fonte={family:'Montserrat, sans-serif'};
   const gs=$('din-graf-gs');
@@ -4011,7 +4462,7 @@ function exemploPainelHTML(){
       <p class="mut" style="margin:12px 0 0">Exemplo só para olhar. Nada aqui é gravado. No seu lote, a @ vem da cotação da sua praça, com data e fonte.</p>
     </div>`;
   }
-  return topo+`<details class="vm" id="inicio-mais" ontoggle="exemploAbriu(this)"${EH_VISITANTE?' open':''}>
+  return topo+`<details class="vm" id="inicio-mais" ontoggle="exemploAbriu(this)">
       <summary><span>Ver mais<small>Um exemplo pronto e a planilha de lotes</small></span></summary>
       <div class="vm-corpo">${exemplo}
         <button class="btn sec" style="margin-top:10px" onclick="renderImportar()">Tenho vários lotes numa planilha</button>
@@ -4247,6 +4698,8 @@ async function renderLote(id){
   // lote, na hora em que a pessoa acabou de ver o número que vai receber.
   if(!fechado && recemCriado) html+=conviteWhatsHTML(v);
   html+=fechado?'':avisoCotacao;
+  const dataPeso=pes?.[0]?.data||lote.data_entrada, diasPeso=dataPeso?Math.round((new Date(hoje())-new Date(dataPeso))/MS_DIA):0;
+  if(!fechado && diasPeso>30) html+=`<div class="msg warn" style="margin:8px 0">Esta conta usa o peso de <strong>${fmtData(dataPeso)}</strong>, de ${diasPeso} dias atrás. O gado já deve pesar outra coisa: toque em <strong>Pesei</strong> para acertar.</div>`;
   if(!fechado) html+=numerosLoteHTML(v,semCompra,{pesagens:(pes||[]).length,custos:(cus||[]).length});
 
   // --- os três botões e os formulários que eles abrem ---
@@ -4670,25 +5123,22 @@ let SAN_FORM={fase:null, evento:null, vacina:null};
 let SAN_EXTRAS=null;
 
 // Guia de vacinação por fase do gado (conteúdo educativo — Brasil).
-// ob:true = obrigatória por lei/exportação. Aftosa segue o calendário do estado
-// (vários estados já são livre SEM vacinação — por isso não cravamos data).
+// ob:true = obrigatória por lei. Aftosa saiu da lista em 17/12/2026:
+// o Brasil é livre de aftosa SEM vacinação (OMSA, maio/2025), não há mais campanha.
 const GUIA_VACINA = {
   cria: { titulo:'Cria (nascimento ao desmame · 0 a 8 meses)', itens:[
     {n:'Clostridioses (polivalente)', q:'1ª dose a partir dos 4 meses + reforço 30 dias depois. Protege contra manqueira, gangrena, tétano, botulismo e enterotoxemia.', ob:false},
     {n:'Brucelose (B19)', q:'SÓ fêmeas, entre 3 e 8 meses, dose ÚNICA na vida. Aplicada por veterinário credenciado.', ob:true},
     {n:'Raiva', q:'Em região com morcego hematófago (endêmica), a partir dos 3 meses e reforço anual.', ob:false},
-    {n:'Febre Aftosa', q:'Conforme a campanha do seu estado/MAPA. Muitos estados já são livres SEM vacinação: confira o seu.', ob:true},
-  ], nota:'Matrizes (vacas de cria): reforço anual de clostridioses + botulismo, e vacinas reprodutivas (IBR/BVD e Leptospirose) antes da estação de monta.' },
+  ], nota:'Matrizes (vacas de cria): reforço anual de clostridioses + botulismo, e vacinas reprodutivas (IBR/BVD e Leptospirose) antes da estação de monta. Febre aftosa: o Brasil é livre sem vacinação desde 2025 e não tem mais campanha. Dúvida, fale com a defesa agropecuária do seu estado.' },
   recria: { titulo:'Recria (desmame ao boi magro · ~8 a 20 meses)', itens:[
     {n:'Clostridioses (polivalente)', q:'Reforço anual.', ob:false},
     {n:'Raiva', q:'Anual, em região endêmica (morcego hematófago).', ob:false},
-    {n:'Febre Aftosa', q:'Conforme a campanha do seu estado/MAPA.', ob:true},
-  ], nota:'Vermifugação estratégica (não é vacina) conforme a carga de vermes. Verme pesa no ganho de peso.' },
+  ], nota:'Vermifugação estratégica (não é vacina) conforme a carga de vermes. Verme pesa no ganho de peso. Febre aftosa: o Brasil é livre sem vacinação desde 2025 e não tem mais campanha. Dúvida, fale com a defesa agropecuária do seu estado.' },
   engorda: { titulo:'Engorda / Terminação (boi magro ao abate)', itens:[
-    {n:'Febre Aftosa', q:'Não perca a campanha oficial do estado: animal sem vacina em dia trava a venda.', ob:true},
     {n:'Clostridioses (polivalente)', q:'Manutenção anual, se o lote ainda não recebeu no ano.', ob:false},
     {n:'Botulismo', q:'Anual, onde há deficiência de fósforo / gado roendo osso (osteofagia).', ob:false},
-  ], nota:'Na terminação o foco é não perder campanha oficial e evitar qualquer bloqueio sanitário pra venda.' },
+  ], nota:'Antes de vender, confira as exigências sanitárias do seu estado. Febre aftosa: o Brasil é livre sem vacinação desde 2025 e não tem mais campanha. Dúvida, fale com a defesa agropecuária do seu estado.' },
 };
 // Vacinas da fase, com as obrigatórias primeiro (ordem do guia mantida dentro de cada grupo).
 function sanVacinasDaFase(fase){
@@ -5337,6 +5787,7 @@ function renderGraficoPeso(pes){
   if(CHART_PESO){ CHART_PESO.destroy(); CHART_PESO=null; }
   const asc=[...(pes||[])].sort((a,b)=>a.data.localeCompare(b.data));
   if(asc.length<2) return;
+  if(typeof Chart==='undefined') return carregarChart().then(()=>renderGraficoPeso(pes),()=>{});
   CHART_PESO=new Chart(ctx,{
     type:'line',
     data:{labels:asc.map(p=>fmtData(p.data)),
@@ -5602,6 +6053,7 @@ function avisoWhatsAgoraNao(){
 // Sem o valor da compra o app mostra o VALOR do lote hoje e esconde o lucro.
 function novoLote(){
   if(ehEquipe()) return renderLotesEquipe(); // funcionário não vê plano, venda, simulador nem edita lote
+  setNav('lotes');
   const body=$('app-body');
   // App simples (09/11/2026): os campos são os mesmos; mudaram as perguntas
   // (linguagem de roça) e o dia da chegada saiu de "Mais detalhes" para a frente.
@@ -5610,7 +6062,8 @@ function novoLote(){
       <p class="mut">Lote é o grupo de animais que você cuida junto. Não sabe um número certo? Coloque no olho, dá para corrigir depois em "Editar".</p>
       <div id="nl-basicos">
       <label for="nl-nome">Que nome você dá a este lote?</label><input id="nl-nome" placeholder="Ex: Bois do pasto de cima" autocomplete="off" />
-      <label for="nl-qtd">Quantas cabeças?</label><input id="nl-qtd" type="number" inputmode="numeric" min="1" placeholder="Ex: 40" />
+      <label for="nl-qtd">Quantas cabeças?</label><input id="nl-qtd" type="number" inputmode="numeric" min="1" placeholder="Ex: 40" oninput="avisoLimiteVisitante(this)" />
+      <div id="nl-limite"></div>
       <label for="nl-peso">Quanto pesava cada animal quando chegou? (kg)</label><input id="nl-peso" type="number" inputmode="decimal" min="1" placeholder="Ex: 360" />
       <div class="ajuda">É o peso do animal vivo, em média. Não pesou? Pode ser no olho.</div>
       <label for="nl-data">Em que dia o gado chegou?</label>${campoDataHTML('nl-data', hoje())}
@@ -5719,7 +6172,14 @@ async function salvarLote(){
     custo_compra_total:compra,
     rendimento_carcaca:rend/100
   }).select('id').single();
-  if(error){ if(tratarErroPlano(error,'nl-msg')){ if(TOUR.aberto) tourEncerrar(); return; } return falha(error.message); }
+  if(error){
+    registrarToque('lote_erro',{codigo:error.code||''});
+    if(EH_VISITANTE && (error.code==='P1010' || /LIMITE_VISITANTE/.test(String(error.message||'')))) return contaParaGuardarLote();
+    if(tratarErroPlano(error,'nl-msg')){ if(TOUR.aberto) tourEncerrar(); return; }
+    return falha(error.message);
+  }
+  registrarToque('lote_criado');
+  INICIO_SEM_LOTE=false;
   await atualizarModoAcesso();
   if(!criado?.id) return renderLotes();
   LOTE_RECEM_CRIADO=criado.id;
@@ -5730,7 +6190,8 @@ async function salvarLote(){
 
 // ---------- importar lotes por planilha ----------
 const COLUNAS_MODELO=['Nome','Fase','Sistema','Quantidade de Animais','Data de Entrada','Peso Médio de Entrada (kg)','Custo Total da Compra (R$)','Rendimento de Carcaça (%)'];
-function baixarModelo(){
+async function baixarModelo(){
+  try{ await carregarXLSX(); }catch(e){ return msg('imp-msg',e.message); }
   const exemplo=['Lote Nelore 01','engorda','pasto',50,'15/01/2026',360,125000,53];
   const ws=XLSX.utils.aoa_to_sheet([COLUNAS_MODELO,exemplo]);
   const wb=XLSX.utils.book_new();
@@ -5820,38 +6281,44 @@ function parseDataCell(v){
   return null;
 }
 const FASES_VALIDAS=['engorda','recria','cria'], SISTEMAS_VALIDOS=['pasto','semiconfinamento','confinamento'];
+// Linhas da planilha (sheet_to_json) -> lotes no formato da tabela lote.
+// Usado pela importação do próprio cliente e pelo Admin (lançar pelo cliente).
+function lotesDasLinhas(linhas){
+  const mapaChaves={nome:'nome',fase:'fase',sistema:'sistema',
+    quantidadedeanimais:'qtd_animais',quantidade:'qtd_animais',qtdanimais:'qtd_animais',animais:'qtd_animais',
+    datadeentrada:'data_entrada',dataentrada:'data_entrada',data:'data_entrada',
+    pesomediodeentrada:'peso_entrada_medio_kg',pesodeentrada:'peso_entrada_medio_kg',pesoentrada:'peso_entrada_medio_kg',peso:'peso_entrada_medio_kg',
+    custototaldacompra:'custo_compra_total',custodacompra:'custo_compra_total',custocompra:'custo_compra_total',custo:'custo_compra_total',
+    rendimentodecarcaca:'rendimento_carcaca',rendimento:'rendimento_carcaca'};
+  return linhas.map(row=>{
+    const out={};
+    for(const k in row){ const alvo=mapaChaves[normalizarCabecalho(k)]; if(alvo) out[alvo]=row[k]; }
+    const fase=String(out.fase||'').toLowerCase().trim();
+    const sistema=String(out.sistema||'').toLowerCase().trim();
+    return {
+      nome: out.nome? String(out.nome).trim(): null,
+      fase: FASES_VALIDAS.includes(fase)?fase:'engorda',
+      sistema: SISTEMAS_VALIDOS.includes(sistema)?sistema:'pasto',
+      qtd_animais: out.qtd_animais!=null? parseInt(out.qtd_animais):null,
+      data_entrada: parseDataCell(out.data_entrada),
+      peso_entrada_medio_kg: out.peso_entrada_medio_kg!=null? parseFloat(out.peso_entrada_medio_kg):null,
+      custo_compra_total: out.custo_compra_total!=null? parseFloat(out.custo_compra_total):null,
+      rendimento_carcaca: out.rendimento_carcaca!=null? (parseFloat(out.rendimento_carcaca)/100):0.53,
+    };
+  });
+}
 function lerPlanilha(ev){
   const file=ev.target.files[0]; if(!file) return;
   msg('imp-msg','');
   const reader=new FileReader();
-  reader.onload=e=>{
+  reader.onload=async e=>{
     try{
+      await carregarXLSX();
       const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
       const ws=wb.Sheets[wb.SheetNames[0]];
       const linhas=XLSX.utils.sheet_to_json(ws,{defval:null});
       if(!linhas.length){ return msg('imp-msg','Planilha vazia.'); }
-      const mapaChaves={nome:'nome',fase:'fase',sistema:'sistema',
-        quantidadedeanimais:'qtd_animais',quantidade:'qtd_animais',qtdanimais:'qtd_animais',animais:'qtd_animais',
-        datadeentrada:'data_entrada',dataentrada:'data_entrada',data:'data_entrada',
-        pesomediodeentrada:'peso_entrada_medio_kg',pesodeentrada:'peso_entrada_medio_kg',pesoentrada:'peso_entrada_medio_kg',peso:'peso_entrada_medio_kg',
-        custototaldacompra:'custo_compra_total',custodacompra:'custo_compra_total',custocompra:'custo_compra_total',custo:'custo_compra_total',
-        rendimentodecarcaca:'rendimento_carcaca',rendimento:'rendimento_carcaca'};
-      PARSED_LOTES=linhas.map(row=>{
-        const out={};
-        for(const k in row){ const alvo=mapaChaves[normalizarCabecalho(k)]; if(alvo) out[alvo]=row[k]; }
-        const fase=String(out.fase||'').toLowerCase().trim();
-        const sistema=String(out.sistema||'').toLowerCase().trim();
-        return {
-          nome: out.nome? String(out.nome).trim(): null,
-          fase: FASES_VALIDAS.includes(fase)?fase:'engorda',
-          sistema: SISTEMAS_VALIDOS.includes(sistema)?sistema:'pasto',
-          qtd_animais: out.qtd_animais!=null? parseInt(out.qtd_animais):null,
-          data_entrada: parseDataCell(out.data_entrada),
-          peso_entrada_medio_kg: out.peso_entrada_medio_kg!=null? parseFloat(out.peso_entrada_medio_kg):null,
-          custo_compra_total: out.custo_compra_total!=null? parseFloat(out.custo_compra_total):null,
-          rendimento_carcaca: out.rendimento_carcaca!=null? (parseFloat(out.rendimento_carcaca)/100):0.53,
-        };
-      });
+      PARSED_LOTES=lotesDasLinhas(linhas);
       renderPreviewImportacao();
     }catch(err){ msg('imp-msg','Não consegui ler esse arquivo: '+err.message); }
   };
@@ -5902,6 +6369,13 @@ function registrarEvento(nome, dados){
     db.from('evento_produto').insert(linha).then(()=>{},()=>{});
   }catch(e){}
 }
+// Toques da chegada e do primeiro lote. Vão como 'checklist_clique' + dados.item para
+// caber na lista de nomes que o banco já aceita. Antes de a fazenda existir, esperam na fila.
+const TOQUES=[];
+function registrarToque(item,dados){
+  TOQUES.push({item,...dados});
+  if(FAZENDA?.id) TOQUES.splice(0).forEach(d=>registrarEvento('checklist_clique',d));
+}
 function dataLocalISO(){
   const d=new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -5915,6 +6389,7 @@ function registrarAcesso(){
     if(lsGet(k)===dia) return;
     lsSet(k,dia);
     registrarEvento('acesso');
+    if(telaAtualId()==='scr-chegada') registrarToque('chegada_vista');
   }catch(e){}
 }
 // UTMs que vão para a fazenda. 1º o que a /lp/ guardou neste aparelho
@@ -5938,14 +6413,14 @@ async function utmsParaFazenda(){
 const TUTORIAIS = {
   'boas-vindas': { youtubeId:'', titulo:'Do zero ao primeiro lote', seg:63, formato:'vertical' },
   // Vídeo completo que abre o tutorial (passo "Antes de começar"); sem id, o tutorial começa direto.
-  'completo':    { youtubeId:'', arquivo:'assets/videos/T0-tutorial-completo', titulo:'Como usar o Certo Agro', seg:119, formato:'vertical' },
+  'completo':    { youtubeId:'', arquivo:'assets/videos/T0-tutorial-completo', titulo:'Como usar o Certo Agro', seg:134, formato:'vertical' },
   // "Como preencher" de cada parte do lote: o slot só aparece quando o youtubeId existir.
-  'novo-lote':  { youtubeId:'', arquivo:'assets/videos/T1-novo-lote', titulo:'Como criar o lote', seg:20, formato:'vertical' },
-  'custos':     { youtubeId:'', arquivo:'assets/videos/T2-custos', titulo:'Como lançar os custos', seg:22, formato:'vertical' },
-  'pesagem':    { youtubeId:'', arquivo:'assets/videos/T3-pesagem', titulo:'Como lançar a pesagem', seg:19, formato:'vertical' },
-  'sanitario':  { youtubeId:'', arquivo:'assets/videos/T4-sanitario', titulo:'Como lançar vacina e vermífugo', seg:17, formato:'vertical' },
-  'venda':      { youtubeId:'', arquivo:'assets/videos/T5-venda', titulo:'Como registrar a venda', seg:16, formato:'vertical' },
-  'simulador':  { youtubeId:'', arquivo:'assets/videos/T6-simulador', titulo:'Como usar o simulador', seg:20, formato:'vertical' }
+  'novo-lote':  { youtubeId:'', arquivo:'assets/videos/T1-novo-lote', titulo:'Como criar o lote', seg:26, formato:'vertical' },
+  'custos':     { youtubeId:'', arquivo:'assets/videos/T2-custos', titulo:'Como lançar os custos', seg:21, formato:'vertical' },
+  'pesagem':    { youtubeId:'', arquivo:'assets/videos/T3-pesagem', titulo:'Como lançar a pesagem', seg:21, formato:'vertical' },
+  'sanitario':  { youtubeId:'', arquivo:'assets/videos/T4-sanitario', titulo:'Como lançar vacina e vermífugo', seg:21, formato:'vertical' },
+  'venda':      { youtubeId:'', arquivo:'assets/videos/T5-venda', titulo:'Como registrar a venda', seg:20, formato:'vertical' },
+  'simulador':  { youtubeId:'', arquivo:'assets/videos/T6-simulador', titulo:'Como usar o simulador', seg:25, formato:'vertical' }
 };
 // Vídeo disponível: YouTube (youtubeId) ou arquivo próprio em assets/videos (arquivo + .mp4/.jpg).
 function videoDisponivel(chave){ const t=TUTORIAIS[chave]; return !!(t && (t.youtubeId || t.arquivo)); }
@@ -6042,7 +6517,6 @@ async function iniciarTour(origem){
   if(TOUR.aberto) tourEncerrar();
   registrarEvento('tour_inicio',{origem});
   TOUR.loteId=null; TOUR.loteView=null;
-  TOUR.curto = origem==='chegada'; // chegada direta: para no valor do lote e convida a criar a conta
   // Já tem lote: começa no passo 3, com o lote mais recente (ativo, se houver).
   const {data:lotes}=await db.from('vw_lote_analise').select('*').eq('fazenda_id',FAZENDA.id);
   const lista=(lotes||[]).slice().sort((a,b)=>String(b.data_inicial||'').localeCompare(String(a.data_inicial||'')));
@@ -6119,7 +6593,7 @@ function tourTextos(p){
 }
 function tourDesenharBalao(p){
   const t=tourTextos(p);
-  $('coach-num').textContent=p.n ? `Passo ${p.n} de ${TOUR.curto?3:TOUR_TOTAL}` : 'Antes de começar';
+  $('coach-num').textContent=p.n ? `Passo ${p.n} de ${TOUR_TOTAL}` : 'Antes de começar';
   $('coach-titulo').textContent=t.titulo;
   $('coach-texto').innerHTML=`<p>${t.texto}</p>`;
   $('coach-video').innerHTML='';
@@ -6223,10 +6697,6 @@ function tourGancho(nome,dados){
 }
 function tourAvancar(){
   if(tourPasso()?.id==='abertura') return tourIr(TOUR.depoisAbertura||'criar');
-  if(TOUR.curto && tourPasso()?.id==='valor'){
-    tourConcluir();
-    return abrirVirarConta('Guarde o que você lançou. Sem conta, se trocar de aparelho você perde. Pode voltar e continuar sem cadastro.');
-  }
   let i=TOUR.i+1;
   while(TOUR_PASSOS[i] && TOUR_PASSOS[i].desvio) i++;
   const prox=TOUR_PASSOS[i];
@@ -6660,13 +7130,13 @@ let PWA_MODAL_ABERTO = false, PWA_CONVITE_VISTO = false, PWA_TIMER = null, PWA_F
 let PWA_OCUPADO = 0;      // ações que escrevem em andamento (pagamento, salvar...)
 
 function telaAtualId(){
-  return ['scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-virar-conta'].find(id=>$(id) && !$(id).classList.contains('hidden')) || null;
+  return ['scr-chegada','scr-login','scr-app','scr-faz','scr-nova-senha','scr-sem-acesso','scr-boasvindas','scr-virar-conta'].find(id=>$(id) && !$(id).classList.contains('hidden')) || null;
 }
 // ---------- dicas por tela (16/12/2026) ----------
 // Decisão de 12/12: tutorial curto na chegada e, depois, uma dica na primeira vez
 // em cada tela. Fica guardado no aparelho (certo_dica_<tela>) que a dica já foi vista.
 // Funcionário da equipe não vê: as telas dele são outras e ele não cuida do dinheiro.
-let DICAS_ATIVAS=false, DICA_PAUSA=false; // pausa: o tutorial da chegada está abrindo
+let DICAS_ATIVAS=false;
 const DICAS_TELA={
   dash:   {t:'Este é o Início.', x:'Aqui você vê quanto o gado vale hoje, quanto sobra em cada lote e os avisos da fazenda. Toque num lote para ver os detalhes.'},
   lotes:  {t:'Aqui ficam os seus lotes.', x:'Lote é o grupo de animais que você cuida junto. Toque num lote para lançar peso, gasto, vacina ou venda.'},
@@ -6684,12 +7154,13 @@ function telaDaDica(){
     if($('lote-hero')) return 'lote';
     if($('nl-card')) return null; // formulário de lote novo: quem guia é o tutorial
   }
+  if(v==='dash' && INICIO_SEM_LOTE) return null; // Início vazio: nada empurra o botão do primeiro lote
   return DICAS_TELA[v] ? v : null;
 }
 function dicaJaVista(tela){ try{ return localStorage.getItem('certo_dica_'+tela)==='1'; }catch(e){ return true; } }
 function mostrarDicaTela(){
   if(!DICAS_ATIVAS || ehEquipe()) return;
-  if(DICA_PAUSA || (typeof TOUR!=='undefined' && TOUR.aberto)) return;
+  if(typeof TOUR!=='undefined' && TOUR.aberto) return;
   const body=$('app-body');
   if(!body || $('scr-app')?.classList.contains('hidden') || body.querySelector('.dica-tela')) return;
   if(/^\s*Carregando/.test(body.textContent||'')) return;
@@ -6699,6 +7170,7 @@ function mostrarDicaTela(){
   const el=document.createElement('div');
   el.className='dica-tela'; el.setAttribute('role','note');
   el.innerHTML=`<span class="dica-ico" aria-hidden="true">💡</span><p><strong>${d.t}</strong>${d.x}</p><button type="button" onclick="this.closest('.dica-tela').remove()">Entendi</button>`;
+  if(tela==='lote') return $('lote-acoes') ? $('lote-acoes').before(el) : $('lote-hero').after(el); // não empurra o valor do lote
   const voltar=body.firstElementChild?.classList.contains('back') ? body.firstElementChild : null;
   if(voltar) voltar.after(el); else body.prepend(el);
 }
@@ -6725,6 +7197,7 @@ function loginPreenchido(){
 }
 function convitePodeAbrir(){
   if(EH_VISITANTE || PWA_MODAL_ABERTO || PWA_CONVITE_VISTO || !navigator.onLine) return false;
+  if(document.documentElement.classList.contains('nav-interno')) return false; // dentro do Facebook/Instagram não dá para instalar
   const tipo = ambienteInstalar();
   if(instalarJaFeito(tipo) || instalarAdiado()) return false;
   const tela = telaAtualId();
@@ -6925,7 +7398,9 @@ setAuthTab(abaInicialAuth());
 ajustarBotaoVisitante();
 vigiarDicas();
 avisoErroDaUrl();
+if(/FBAN|FBAV|FB_IAB|FBIOS|Instagram/i.test(navigator.userAgent)) document.documentElement.classList.add('nav-interno');
 boot();
+if(window.CHEGADA_TOCOU) calcularChegada(); // tocou antes de o app carregar
 </script>
 </body>
 </html>
