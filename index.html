@@ -264,7 +264,10 @@
   .chegada-links button{background:none;color:var(--verde);font-weight:700;font-size:16px;text-decoration:underline;min-height:44px;padding:0 4px}
   /* O Google recusa login dentro do navegador do Facebook/Instagram: ali, só e-mail. */
   .nav-interno .vc-google{display:none!important}
-  .visitante-entrada{margin-bottom:4px}
+  /* Dentro do Instagram/Facebook o Google não deixa entrar: no lugar do botão vai o aviso de abrir no navegador (18/12/2026). */
+  .so-dentro{display:none}
+  .nav-interno .so-fora{display:none!important}
+  .nav-interno .so-dentro{display:block}
   /* Dica por tela (16/12/2026): aparece uma vez em cada tela, para quem está começando. */
   .dica-tela{display:flex;gap:12px;align-items:flex-start;background:var(--verde-suave);border-left:4px solid var(--dourado);border-radius:14px;padding:14px 16px;margin:10px 0 14px;color:var(--verde);font-size:16px;line-height:1.45}
   .dica-tela .dica-ico{font-size:22px;line-height:1}
@@ -628,17 +631,19 @@
   <!-- Convite da equipe pendente (entrega 2) — preenchido por atualizarFaixaConviteLogin() -->
   <div id="convite-login" class="msg ok hidden" style="font-size:15px;line-height:1.45"></div>
   <div class="card">
-    <!-- Modo visitante (12/12/2026): entra e usa sem e-mail nem senha, até LIMITE_VISITANTE cabeças. -->
-    <div id="visitante-entrada" class="visitante-entrada">
-      <button class="btn" id="btn-visitante" onclick="entrarComoVisitante()">Entrar sem cadastro</button>
-      <div class="mut center" style="font-size:13px;margin-top:6px;line-height:1.4">Experimente agora, sem e-mail e sem senha, com até 20 cabeças. Quando gostar, crie a conta e ganhe 30 dias grátis.</div>
-      <div class="mut center" style="margin:14px 0;font-size:13px">ou entre com sua conta</div>
-    </div>
-    <button class="btn sec" onclick="entrarComGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px">
+    <!-- 18/12/2026: acabou o "Entrar sem cadastro". Só entra quem tem conta. O Google vem
+         na frente porque não manda e-mail de confirmação: entrou, já está dentro. -->
+    <div id="login-motivo"></div>
+    <button class="btn so-fora" onclick="entrarComGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px">
       <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.9c1.7-1.57 2.7-3.87 2.7-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.27c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.34C2.47 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.69c-.18-.54-.28-1.1-.28-1.69s.1-1.15.28-1.69V4.97H.98A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.47 2.02.98 4.97l2.97 2.34C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
       Entrar com Google
     </button>
-    <div class="mut center" style="margin:14px 0;font-size:13px">ou</div>
+    <div class="mut center so-fora" style="font-size:13px;margin-top:6px;line-height:1.4">Entra na hora, sem e-mail de confirmação. Conta nova ganha 30 dias grátis.</div>
+    <div class="so-dentro">
+      <div class="msg ok" style="line-height:1.45;margin-top:0">Você abriu pelo Instagram ou Facebook, e por aqui o Google não deixa entrar. Abra no navegador do celular: toque nos <b>três pontinhos</b> lá em cima e depois em <b>Abrir no navegador</b>.</div>
+      <button type="button" class="btn" id="btn-abrir-navegador" onclick="abrirNoNavegador()">Abrir no navegador</button>
+    </div>
+    <div class="mut center" style="margin:14px 0;font-size:13px">ou com e-mail e senha</div>
     <div id="criar-aviso" class="criar-aviso hidden"><b>30 dias grátis pra testar.</b> Crie sua conta com e-mail e senha ou com o Google. Leva menos de 1 minuto.</div>
     <div class="tabs">
       <button id="tab-entrar" class="on" onclick="setAuthTab('entrar')">Entrar</button>
@@ -693,6 +698,8 @@
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.9c1.7-1.57 2.7-3.87 2.7-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.27c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.98v2.34C2.47 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.69c-.18-.54-.28-1.1-.28-1.69s.1-1.15.28-1.69V4.97H.98A8.99 8.99 0 0 0 0 9c0 1.45.35 2.83.98 4.03l2.97-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.47 2.02.98 4.97l2.97 2.34C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
       Continuar com Google
     </button>
+    <div class="so-dentro"><div class="msg ok" style="line-height:1.45">Por aqui (Instagram ou Facebook) o Google não deixa entrar. Toque nos <b>três pontinhos</b> lá em cima e em <b>Abrir no navegador</b>, ou toque em Sair.</div></div>
+    <div id="vc-email-bloco">
     <div class="mut center vc-google" style="margin:14px 0;font-size:13px">ou com seu e-mail</div>
     <label for="vc-tel">Seu WhatsApp</label>
     <input id="vc-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" oninput="mascaraTel(this);telAoVivo('vc-tel','vc-msg')" onblur="telAoSair('vc-tel','vc-msg')" />
@@ -701,6 +708,7 @@
     <div class="mut" style="font-size:12px;margin-top:2px">Sem senha. O e-mail serve para você entrar de outro celular, então confira se está certo.</div>
     <div id="vc-msg"></div>
     <button class="btn" id="btn-virar-conta" style="margin-top:16px" onclick="virarContaEmail()">Criar conta</button>
+    </div>
     <button class="btn ghost" style="width:100%;margin-top:10px" id="vc-voltar" onclick="voltarDoVirarConta()">← Voltar e continuar sem conta</button>
   </div>
 </div>
@@ -1149,14 +1157,14 @@ async function doAuth(){
 // cadastros novos por um tempo. São coisas diferentes e pedem conselhos diferentes.
 function traduzErro(m){
   m=String(m||'');
-  if(/Invalid login/i.test(m)) return 'E-mail ou senha inválidos.';
+  if(/Invalid login/i.test(m)) return 'E-mail ou senha errados. Esqueceu a senha? Toque em "Esqueci minha senha" aqui embaixo.';
   if(/already registered/i.test(m)) return 'Esse e-mail já tem conta. Use "Entrar".';
   if(/Email not confirmed/i.test(m)) return 'Seu e-mail ainda não foi confirmado. Abra o e-mail que mandamos, toque no link e volte aqui. Não achou? Olhe o spam.';
   if(/security purposes/i.test(m)){
     const s=(m.match(/(\d+)\s*seconds?/i)||[])[1];
     return s ? `Por segurança, espere ${s} segundos e tente de novo.` : 'Por segurança, espere alguns segundos e tente de novo.';
   }
-  if(/email rate limit|over_email_send_rate_limit/i.test(m)) return 'Muita gente se cadastrou nesta hora e o envio de e-mails de confirmação parou por um tempo. Entre com o botão "Entrar com Google" acima, que não precisa de e-mail de confirmação, ou tente de novo mais tarde.';
+  if(/email rate limit|over_email_send_rate_limit/i.test(m)) return 'O envio de e-mails do Certo Agro parou por um tempo (muitos pedidos nesta hora). Entre com o botão "Entrar com Google" acima, que não depende de e-mail, ou tente de novo mais tarde.';
   if(/rate limit/i.test(m)) return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';
   if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Não conseguimos falar com o servidor. Confira a internet e tente de novo.';
   return m;
@@ -1211,45 +1219,63 @@ async function entrarComGoogle(){
   await db.auth.signInWithOAuth({provider:'google', options:{redirectTo: window.location.origin + window.location.pathname}});
 }
 
-// ---------- modo visitante (12/12/2026) ----------
-// Precisa no painel do Supabase: Authentication → "Allow anonymous sign-ins" ligado.
-// Sem isso, o botão avisa e manda criar a conta (nada quebra).
-async function entrarComoVisitante(){
-  const btn=$('btn-visitante');
-  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
-  msg('login-msg','');
-  try{
-    const {error}=await db.auth.signInAnonymously({options:{data: window.CertoTrack ? CertoTrack.utmsCadastro() : {}}});
-    if(error) throw error;
-    // O SIGNED_IN abre o app sozinho (cadastro da fazenda).
-  }catch(e){
-    const m=String(e?.message||'');
-    // "Database error saving new user" = algum gatilho do banco em auth.users não
-    // aceita usuário sem e-mail. Ver a migration 20261212 (verificação 4).
-    msg('login-msg', /anonymous|Database error/i.test(m)
-      ? 'A entrada sem cadastro não está disponível agora. Crie sua conta abaixo, leva menos de 1 minuto e você ganha 30 dias grátis.'
-      : traduzErro(m));
-  }finally{
-    if(btn){ btn.disabled=false; btn.textContent='Entrar sem cadastro'; }
-  }
-}
-// Abrir direto: vale para quem chega pela primeira vez neste aparelho. Fica na
-// tela de login quem pediu (?entrar=1), quem já teve conta aqui, quem tem
-// convite de equipe, quem volta de um link de e-mail/Google e robôs.
-// shortcut: cada visita nova cria um usuário anônimo no banco; limpar os sem lote
-// com uma rotina quando o volume crescer (precisa de migration).
-let ENTRADA_DIRETA_TENTADA=false, LOTE_ENVIANDO=false;
+// ---------- só com conta (18/12/2026) ----------
+// Acabou o "Entrar sem cadastro": o app não cria mais usuário anônimo. Quem chega
+// pela primeira vez vê a chegada (quanto vale o gado, com a @ pública da
+// cotacao_publica). Para guardar o lote, entra com o Google (sem e-mail de
+// confirmação) ou com e-mail e senha. O lote espera neste aparelho e entra sozinho.
+// Falta no painel do Supabase: desligar Authentication → "Allow anonymous sign-ins".
+let LOTE_ENVIANDO=false;
 const NOME_FAZENDA_AUTO='Minha fazenda';
-function deveEntrarDireto(){
+function irParaLogin(motivo){
+  msg('login-motivo', motivo||'', 'ok');
+  screen('scr-login'); window.scrollTo({top:0});
+}
+// Sessão que sobrou do modo visitante (12 a 18/12/2026): não usa mais o app sem conta.
+// Pelo Google a conta é ligada a este mesmo usuário, então o que ele anotou vai junto.
+function mostrarVisitanteAntigo(){
+  if(TOUR?.aberto) tourEncerrar();
+  $('vc-titulo').textContent='Agora o Certo Agro é com conta 🐂';
+  $('vc-sub').innerHTML='Entre com o Google para continuar. É na hora, sem e-mail de confirmação, e o que você já anotou aqui vai junto. Conta nova ganha <b>30 dias grátis</b>.';
+  $('vc-motivo').innerHTML='';
+  $('vc-email-bloco').classList.add('hidden');
+  const v=$('vc-voltar'); v.textContent='Sair'; v.onclick=sairDoVisitante;
+  msg('vc-msg','');
+  screen('scr-virar-conta'); window.scrollTo({top:0});
+}
+async function sairDoVisitante(){
+  EH_VISITANTE=false; BOOT_ULTIMO_USER_ID=null;
+  await db.auth.signOut();
+  irParaLogin('');
+}
+// Dentro do Instagram/Facebook: no Android abre o Chrome direto; no iPhone copia o
+// link para colar no Safari. O lote anotado na chegada vai junto no link.
+function linkParaFora(){
+  const q=new URLSearchParams(location.search);
+  ['code','error','error_description'].forEach(k=>q.delete(k));
+  q.set('entrar','1');
+  const l=espiarLotePendente();
+  if(l){ q.set('ch_qtd',l['nl-qtd']); q.set('ch_peso',l['nl-peso']); q.set('ch_uf',l['nl-uf']); if(l['nl-compra']) q.set('ch_compra',l['nl-compra']); }
+  return location.origin+location.pathname+'?'+q.toString();
+}
+async function abrirNoNavegador(){
+  registrarToque('abrir_navegador');
+  const url=linkParaFora();
+  if(/Android/i.test(navigator.userAgent)){
+    location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+    return;
+  }
+  try{ await navigator.clipboard.writeText(url); pwaToast('Link copiado. Abra o Safari, cole na barra de endereço e entre com o Google.'); }
+  catch(e){ pwaToast('Toque nos três pontinhos lá em cima e em "Abrir no navegador".'); }
+}
+// Veio do Instagram com um lote anotado na chegada: guarda para entrar depois do login.
+function guardarChegadaDaUrl(){
   try{
-    const q=new URLSearchParams(location.search);
-    if(q.get('entrar')==='1' || q.has('code') || q.has('error')) return false;
-    if(/access_token|error/.test(location.hash)) return false;
-    if(conviteEquipeGuardado()) return false;
-    if(localStorage.getItem('certo_ja_entrou')==='1') return false;
-    if(navigator.webdriver || /bot|crawl|spider|facebookexternalhit|lighthouse|headless/i.test(navigator.userAgent)) return false;
-  }catch(e){ return false; }
-  return true;
+    const q=new URLSearchParams(location.search), qtd=Math.round(+q.get('ch_qtd')), peso=+q.get('ch_peso'), uf=(q.get('ch_uf')||'').toUpperCase(), compra=+q.get('ch_compra');
+    if(!(qtd>0) || !(peso>0) || !/^[A-Z]{2}$/.test(uf)) return;
+    guardarLotePendente({'nl-nome':'Meu primeiro lote','nl-qtd':qtd,'nl-peso':peso,'nl-uf':uf,'nl-compra':compra>0?compra:''});
+    msg('login-motivo','Seu lote está anotado. Entre com o Google para guardar: é na hora, sem e-mail de confirmação.','ok');
+  }catch(e){}
 }
 // A fazenda do visitante nasce sozinha; o estado é pedido junto do primeiro lote.
 async function criarFazendaVisitante(){
@@ -1259,12 +1285,6 @@ async function criarFazendaVisitante(){
     ({data,error}=await db.from('fazenda').insert({nome:NOME_FAZENDA_AUTO}).select('*').single());
   }
   return error ? null : data;
-}
-// Quem já entrou neste aparelho vê o botão em segundo plano (o "Entrar" é o principal).
-function ajustarBotaoVisitante(){
-  const b=$('btn-visitante'); if(!b) return;
-  let voltou=false; try{ voltou=localStorage.getItem('certo_ja_entrou')==='1'; }catch(e){}
-  b.className = voltou ? 'btn sec' : 'btn';
 }
 function renderFaixaVisitante(){
   const el=$('visitante-faixa');
@@ -1305,7 +1325,7 @@ async function virarContaGoogle(){
   if(error){
     const m=String(error.message||'');
     msg('vc-msg', /manual linking|linking is disabled/i.test(m)
-      ? 'Criar conta com o Google ainda não está ligado. Use seu e-mail aqui embaixo.'
+      ? 'Não deu para ligar o Google a este aparelho. Toque em Sair e entre com o Google (o que foi anotado sem conta fica para trás).'
       : traduzErro(m));
   }
 }
@@ -1360,8 +1380,8 @@ function avisoErroDaUrl(){
   if(!d) return;
   history.replaceState(null,'',window.location.pathname);
   const txt=/already linked|already exists|identity_already_exists/i.test(d)
-    ? 'Esse Google já tem conta no Certo Agro. Para guardar o que lançou sem cadastro, crie a conta com seu e-mail.'
-    : 'Não deu para criar a conta com o Google agora. Tente com seu e-mail.';
+    ? 'Esse Google já tem conta no Certo Agro. Toque em Sair e entre com ele.'
+    : 'Não deu para entrar com o Google agora. Tente de novo em instantes.';
   setTimeout(()=>{ try{ pwaToast(txt); }catch(e){} },1500);
 }
 
@@ -1383,11 +1403,10 @@ async function calcularChegada(){
   if(!uf) return falha('Escolha o estado.','ch-uf');
   const btn=$('ch-calcular'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
   try{
-    // O preço da @ pede a sessão de visitante, que abre por trás enquanto a pessoa digita.
-    if(!COTACOES_TODAS){ await boot(); if(!COTACOES_TODAS) await loadTicker(); }
+    if(!COTACOES_TODAS) await carregarCotacaoChegada();
   }catch(e){}
   btn.disabled=false; btn.textContent='Ver quanto vale';
-  const praca=pracaDoEstado(uf), cot=(COTACOES_TODAS||[]).find(c=>c.praca===praca); // lista vem da mais nova
+  const praca=pracaDoEstado(uf), cot=(COTACOES_TODAS||[]).find(c=>c.praca===praca) || (COTACOES_TODAS||[]).find(c=>String(c.praca||'').toUpperCase().includes(praca)); // lista vem da mais nova
   if(!cot) return falha('Não consegui buscar o preço da @ agora. Confira a internet e toque de novo.','ch-calcular');
   CHEGADA={qtd,peso,uf,praca,cot};
   const r=CertoCalc.valorRebanho({cabecas:qtd,peso,precoArroba:Number(cot.valor_rs)});
@@ -1416,47 +1435,60 @@ function chegadaSobra(){
     <div class="chegada-linha"><span>Menor preço da @ para não perder</span><b>${brl(r.precoMinimo)}</b></div>
     <div class="ajuda">Ainda sem ração, sal, vacina e mão de obra. No app você anota e a conta se ajusta.</div>`;
 }
+// Sem sessão não há conta: a @ vem da cotacao_publica, a mesma da página de vendas.
+async function carregarCotacaoChegada(){
+  const {data:{session}}=await db.auth.getSession();
+  if(session) return loadTicker();
+  const {data,error}=await db.rpc('cotacao_publica');
+  if(!error && Array.isArray(data) && data.length)
+    COTACOES_TODAS=[...data].sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+}
 async function guardarChegada(){
   if(LOTE_ENVIANDO || !CHEGADA) return;
-  const compra=CertoCalc.parseNumero($('ch-compra').value), {qtd,peso,uf,praca}=CHEGADA;
+  const compra=CertoCalc.parseNumero($('ch-compra').value), {qtd,peso,uf}=CHEGADA;
   registrarToque('chegada_guardar',{cabecas:qtd});
   const campos={'nl-nome':'Meu primeiro lote','nl-qtd':qtd,'nl-peso':peso,'nl-uf':uf,'nl-compra':compra>0?compra:''};
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){
+    // O lote espera neste aparelho e entra sozinho quando a conta abrir.
+    guardarLotePendente(campos);
+    return irParaLogin('Seu lote está anotado. Entre com o Google para guardar: é na hora, sem e-mail de confirmação.');
+  }
   LOTE_ENVIANDO=true; $('ch-guardar').disabled=true;
   try{
     await boot();
     if(!FAZENDA) return msg('ch-sobra','Não consegui guardar agora. Confira a internet e toque de novo.');
-    if(qtd>LIMITE_VISITANTE && !contaRapida()){
-      // A fazenda já fica com o estado certo para quando a conta for criada.
-      const local={estado:uf,praca_referencia:praca};
-      const {error}=await db.from('fazenda').update(local).eq('id',FAZENDA.id);
-      if(!error) Object.assign(FAZENDA,local);
-      guardarLotePendente(campos);
-      return abrirVirarConta(MOTIVO_LIMITE(qtd));
-    }
     FAZENDA.praca_referencia=null; // faz o formulário pedir (e gravar) o estado escolhido aqui
     await lancarLotePronto(campos);
   } finally { LOTE_ENVIANDO=false; const b=$('ch-guardar'); if(b) b.disabled=false; }
 }
 async function chegadaVerExemplo(){
   registrarToque('chegada_exemplo');
+  const {data:{session}}=await db.auth.getSession();
+  if(!session) return irParaLogin('O exemplo pronto fica dentro do app. Entre com o Google para ver: é na hora, sem e-mail de confirmação.');
   await boot(); if(!FAZENDA) return msg('ch-msg','Não consegui abrir agora. Confira a internet e toque de novo.');
   screen('scr-app');
   const d=$('inicio-mais'); if(d){ d.open=true; d.scrollIntoView({block:'start'}); }
 }
-async function chegadaEntrar(){ await boot(); logout(); }
+function chegadaEntrar(){ irParaLogin(''); }
 
 // Lote que espera a conta (passou do limite sem conta): os campos do formulário ficam
 // neste aparelho por 7 dias e o lote entra sozinho quando a conta nasce.
 const LOTE_PENDENTE_CHAVE='certo_lote_pendente';
 const MOTIVO_LIMITE=n=>`Seu lote de ${n} cabeças já está anotado. Sem conta dá para guardar até ${LIMITE_VISITANTE} cabeças: crie a sua e ele entra sozinho.`;
 function guardarLotePendente(campos){ try{ localStorage.setItem(LOTE_PENDENTE_CHAVE,JSON.stringify({campos,u:USUARIO_ID,t:Date.now()})); }catch(e){} }
+// Olha sem gastar (para levar o lote no link e já sugerir o estado da fazenda).
+function espiarLotePendente(){
+  try{ const o=JSON.parse(localStorage.getItem(LOTE_PENDENTE_CHAVE)||'null'); return o && o.u==null && Date.now()-o.t<MS_DIA ? o.campos : null; }catch(e){ return null; }
+}
 function tirarLotePendente(){
   try{
     const o=JSON.parse(localStorage.getItem(LOTE_PENDENTE_CHAVE)||'null');
     // Só vale para o mesmo usuário: celular emprestado não lança lote de outra pessoa.
-    if(!o || o.u!==USUARIO_ID) return null;
+    // Anotado antes do login (chegada, sem conta): vale para quem entrar em até 1 dia.
+    if(!o || (o.u!=null && o.u!==USUARIO_ID)) return null;
     localStorage.removeItem(LOTE_PENDENTE_CHAVE);
-    return Date.now()-o.t<7*MS_DIA ? o.campos : null;
+    return Date.now()-o.t<(o.u==null?1:7)*MS_DIA ? o.campos : null;
   }catch(e){ return null; }
 }
 async function tirarLoteDoUsuario(){
@@ -1494,13 +1526,15 @@ function avisoLimiteVisitante(el){
 // ---------- esqueci minha senha ----------
 let MODO_RECUPERACAO = /type=recovery/.test(window.location.hash);
 async function esqueciSenha(){
+  // Recuperação (18/12/2026): e-mail → link → senha nova → já entra. Vale com ou sem
+  // "Confirm email" no Supabase; depende só do envio de e-mail do Supabase (SMTP).
   const email=$('in-email').value.trim();
-  if(!email) return msg('login-msg','Escreve teu e-mail no campo acima e clica de novo em "Esqueci minha senha".');
-  const btn=$('btn-esqueci'); btn.disabled=true;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('in-email').focus(); return msg('login-msg','Escreva seu e-mail no campo acima e toque de novo em "Esqueci minha senha".'); }
+  const btn=$('btn-esqueci'); if(btn.disabled) return; btn.disabled=true;
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo: window.location.origin + window.location.pathname});
   btn.disabled=false;
   if(error) return msg('login-msg',traduzErro(error.message));
-  msg('login-msg','Enviamos um link pro teu e-mail. Abre lá e clica pra criar a senha nova. 📧','ok');
+  msg('login-msg',`Mandamos um link para <b>${esc(email)}</b>. Abra o e-mail, toque no link e crie a senha nova: você já entra. Não chegou em 2 minutos? Olhe no spam e em Promoções.`,'ok');
 }
 // Conta rápida (17/12/2026) nasce sem senha: entra em outro aparelho por este link.
 async function entrarPorLink(){
@@ -1520,6 +1554,7 @@ async function salvarNovaSenha(){
   if(error) return msg('ns-msg',traduzErro(error.message));
   MODO_RECUPERACAO=false; MODO_CRIAR_SENHA=false;
   history.replaceState(null,'',window.location.pathname);
+  try{ pwaToast('Senha nova salva.'); }catch(e){}
   // Força reboot de verdade: sem isso, a trava de "mesmo usuário, já
   // bootado" faria esse boot() ser ignorado, e a tela nunca sairia da
   // recuperação de senha.
@@ -1557,15 +1592,9 @@ async function boot(){
 async function bootReal(){
   if(MODO_RECUPERACAO){ screen('scr-nova-senha'); return; }
   let {data:{user}} = await db.auth.getUser();
-  // Abrir direto (12/12/2026): quem chega sem sessão entra sem cadastro sozinho.
-  if(!user && !ENTRADA_DIRETA_TENTADA && deveEntrarDireto()){
-    ENTRADA_DIRETA_TENTADA=true;
-    const r=await db.auth.signInAnonymously({options:{data: window.CertoTrack ? CertoTrack.utmsCadastro() : {}}});
-    if(!r.error) user=r.data?.user||null;
-    // Sem internet na chegada: a pessoa continua na tela e o botão tenta de novo.
-    else if(telaAtualId()==='scr-chegada'){ ENTRADA_DIRETA_TENTADA=false; return; }
-  }
-  if(!user){ BOOT_ULTIMO_USER_ID=null; screen('scr-login'); return; }
+  // Sem sessão (18/12/2026: não existe mais entrar sem cadastro): quem chegou pela
+  // primeira vez fica na chegada, que o script do topo já mostrou; o resto vai ao login.
+  if(!user){ BOOT_ULTIMO_USER_ID=null; if(telaAtualId()!=='scr-chegada') screen('scr-login'); return; }
   if(user.id===BOOT_ULTIMO_USER_ID){
     // Mesmo usuário já bootado — isso aqui é só a aba voltando ao foco e o
     // Supabase revalidando o token. A tela já está certa; não refaz tudo.
@@ -1573,6 +1602,7 @@ async function bootReal(){
   }
   EH_VISITANTE = user.is_anonymous===true;
   EMAIL_PENDENTE = user.new_email||null;
+  if(EH_VISITANTE){ BOOT_ULTIMO_USER_ID=user.id; mostrarVisitanteAntigo(); return; }
   // Dicas por tela: só para quem está começando (sem cadastro ou conta de até 30 dias).
   DICAS_ATIVAS = EH_VISITANTE || (Date.now()-new Date(user.created_at||0).getTime()) < 30*MS_DIA;
   // Aparelho de quem tem conta: sem sessão, abre o login (não uma fazenda vazia).
@@ -2793,6 +2823,9 @@ function prepararFormFazenda(completar){
   if(completar){
     $('f-nome').value=''; $('f-uf').value=completar.estado||'';
     if(completar.praca_referencia) $('f-praca').value=completar.praca_referencia;
+  } else {
+    const l=espiarLotePendente();
+    if(l && !$('f-uf').value){ $('f-uf').value=l['nl-uf']; sugerirPraca('f-uf','f-praca'); }
   }
   const lb=$('f-tel-label'), dica=$('f-tel-dica');
   if(lb) lb.textContent = EH_VISITANTE ? 'WhatsApp (se quiser)' : 'WhatsApp';
@@ -7396,7 +7429,7 @@ agendarConvite();
 // ---------- start ----------
 guardarCalcDaUrl();
 setAuthTab(abaInicialAuth());
-ajustarBotaoVisitante();
+guardarChegadaDaUrl();
 vigiarDicas();
 avisoErroDaUrl();
 if(/FBAN|FBAV|FB_IAB|FBIOS|Instagram/i.test(navigator.userAgent)) document.documentElement.classList.add('nav-interno');
