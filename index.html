@@ -610,9 +610,9 @@
     if(/access_token|error|type=|convite=/.test(location.hash)) return;
     if(localStorage.getItem('certo_ja_entrou')==='1'||localStorage.getItem('ca:convite-equipe:v1')) return;
     if(Object.keys(localStorage).some(function(k){ return /^sb-.*-auth-token$/.test(k); })) return;
-    if(navigator.webdriver) return;
-    document.getElementById('scr-splash').classList.add('hidden');
-    document.getElementById('scr-chegada').classList.remove('hidden');
+    // 20/12/2026: a chegada (3 perguntas sem conta) saiu: 1 cálculo em 350 visitas.
+    // Quem chega sem conta cai no login pelo bootReal(). O HTML ficou parado aqui.
+    return;
   }catch(e){}
 })();
 </script>
@@ -776,6 +776,7 @@
   <div class="card">
     <label>Nome da fazenda</label><input id="f-nome" placeholder="Ex: Fazenda Boa Esperança" />
     <label>Estado (UF)</label><input id="f-uf" placeholder="MS" maxlength="2" style="text-transform:uppercase" oninput="sugerirPraca('f-uf','f-praca')" />
+    <div class="hidden" id="f-extras">
     <label>Praça de referência da @</label>
     <select id="f-praca">
       <option value="SP">SP</option>
@@ -791,6 +792,7 @@
     <label for="f-area">Área em hectares (se quiser)</label><input id="f-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 500 (pode deixar em branco)" />
     <label for="f-tel" id="f-tel-label">WhatsApp</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" oninput="mascaraTel(this);telAoVivo('f-tel','faz-msg')" onblur="telAoSair('f-tel','faz-msg')" />
     <div class="mut" style="font-size:12px;margin-top:2px" id="f-tel-dica">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>
+    </div>
     <div id="faz-msg"></div>
     <button class="btn" id="btn-criar-faz" style="margin-top:16px" onclick="criarFazenda()">Criar fazenda</button>
     <button id="faz-voltar" type="button" class="btn ghost hidden" style="width:100%;margin-top:10px" onclick="voltarDoCadastroFazenda()">← Voltar para a fazenda onde eu trabalho</button>
@@ -809,7 +811,11 @@
       <li>Depois, lance os custos que já estão no seu caderno</li>
     </ul>
     <p class="mut" style="font-size:13px;margin-bottom:18px" id="bv-fim">Quando o teste acabar, seus dados continuam salvos e visíveis. Pra seguir lançando, é só escolher um plano.</p>
-    <button class="btn" onclick="fecharBoasVindas()">Começar a usar</button>
+    <div id="bv-ajuda" class="msg ok" style="line-height:1.45;margin:0 0 14px">
+      <b>Quer que a gente monte tudo pra você?</b> A equipe do Certo Agro cadastra o seu lote e te ensina pelo WhatsApp. Você pode tirar a gente quando quiser, em Minha conta.
+      <button class="btn" style="margin-top:10px" onclick="pedirAjuda(this)">Quero ajuda da equipe</button>
+    </div>
+    <button class="btn sec" onclick="fecharBoasVindas()">Prefiro começar sozinho</button>
     <div style="text-align:center;margin-top:12px"><a href="#" id="bv-link" onclick="verPlanosDoBoasVindas();return false;" class="mut" style="font-size:13px">Ver os planos</a></div>
   </div>
   <!-- Convite pra instalar no celular — preenchido por renderInstalarBoasVindas() -->
@@ -1641,7 +1647,7 @@ async function bootReal(){
     db.from('fazenda').select('*').order('criado_em',{ascending:true}),
     carregarFazendasEquipe()
   ]);
-  FAZENDAS = faz || [];
+  FAZENDAS = separarFazendasSuporte(faz);
   if(!FAZENDAS.length && !FAZENDAS_EQUIPE.length){
     if(CONVITE_RESULTADO && !CONVITE_RESULTADO.ok){ mostrarTelaConvite(CONVITE_RESULTADO); return; }
     if(EH_VISITANTE && !CONVITE_RESULTADO){
@@ -1796,8 +1802,8 @@ function nomeFazendaCobranca(){
 async function recarregarFazendas(){
   const {data}=await db.from('fazenda').select('*').order('criado_em',{ascending:true});
   if(data && data.length){
-    FAZENDAS=data;
-    if(FAZENDA) FAZENDA=FAZENDAS.find(f=>f.id===FAZENDA.id) || FAZENDA;
+    FAZENDAS=separarFazendasSuporte(data);
+    if(FAZENDA) FAZENDA=FAZENDAS.find(f=>f.id===FAZENDA.id) || FAZENDAS_SUPORTE.find(f=>f.id===FAZENDA.id) || FAZENDA;
   }
 }
 async function carregarCabecasFazendas(){
@@ -1817,7 +1823,7 @@ function renderSeletorFazenda(){
   const barra=$('faz-barra'); if(!barra) return;
   if(fazendasAbriveis().length<2){ barra.classList.add('hidden'); barra.innerHTML=''; return; }
   barra.innerHTML=`<button type="button" onclick="abrirSeletorFazenda()" aria-haspopup="dialog">
-      <span class="faz-atual">📍 Você está na <strong>${esc(FAZENDA.nome)}</strong>${ehEquipe()?` <small>(equipe de ${esc(FAZENDA.dono_nome)})</small>`:''}</span>
+      <span class="faz-atual">📍 Você está na <strong>${esc(FAZENDA.nome)}</strong>${ehEquipe()?` <small>(equipe de ${esc(FAZENDA.dono_nome)})</small>`:''}${FAZENDA.__suporte?' <small>(cliente, você está ajudando)</small>':''}</span>
       <span class="faz-trocar">Trocar ▾</span>
     </button>`;
   barra.classList.remove('hidden');
@@ -2155,9 +2161,18 @@ function podeEditar(){
 // Dono sem equipe: nenhuma tela dele muda (só ganha o cartão "Equipe" em Minha conta).
 let FAZENDAS_EQUIPE=[], NOMES_EQUIPE={}, EQUIPE_DADOS=null, CONVITE_RESULTADO=null;
 function ehEquipe(){ return !!FAZENDA && FAZENDA.__equipe===true; }
+// Suporte (20/12/2026): a RLS também devolve as fazendas de cliente em que a equipe do
+// Certo Agro entrou pelo "Quero ajuda". Abrem completas, mas ficam fora da conta
+// do dono logado (plano, soma de cabeças, arquivar), que só olha FAZENDAS.
+let FAZENDAS_SUPORTE=[];
+function separarFazendasSuporte(lista){
+  FAZENDAS_SUPORTE=(lista||[]).filter(f=>f.owner_id!==USUARIO_ID).map(f=>({...f,__suporte:true}));
+  return (lista||[]).filter(f=>f.owner_id===USUARIO_ID);
+}
 function fazendasAbriveis(){
   const ativas=fazendasAtivas();
-  return [...(ativas.length ? ativas : FAZENDAS), ...FAZENDAS_EQUIPE];
+  const suporte=new Set(FAZENDAS_SUPORTE.map(f=>f.id));
+  return [...(ativas.length ? ativas : FAZENDAS), ...FAZENDAS_SUPORTE, ...FAZENDAS_EQUIPE.filter(f=>!suporte.has(f.id))];
 }
 async function carregarFazendasEquipe(){
   const {data,error}=await db.rpc('equipe_minhas_fazendas');
@@ -2818,7 +2833,7 @@ let FAZENDA_COMPLETAR=null; // fazenda automática do visitante, a completar (no
 function prepararFormFazenda(completar){
   FAZENDA_COMPLETAR=completar||null;
   $('faz-titulo').textContent = completar ? 'Conta criada! 🐂' : 'Boas-vindas! 🐂';
-  $('faz-sub').textContent = completar ? 'Só falta o nome da fazenda e o seu WhatsApp.' : 'Vamos criar sua fazenda pra começar.';
+  $('faz-sub').textContent = completar ? 'Só falta o nome da fazenda e o estado.' : 'Vamos criar sua fazenda pra começar.';
   $('btn-criar-faz').textContent = completar ? 'Salvar' : 'Criar fazenda';
   if(completar){
     $('f-nome').value=''; $('f-uf').value=completar.estado||'';
@@ -2839,7 +2854,8 @@ async function criarFazenda(){
   if(!nome) return msg('faz-msg','Dê um nome pra fazenda.');
   const tel=$('f-tel').value.trim();
   // Visitante pode deixar o WhatsApp em branco (pede-se na hora de criar a conta).
-  if(!(EH_VISITANTE && !tel) && !telefoneValido(tel)) return msg('faz-msg',MSG_TEL_INVALIDO);
+  if(tel && !telefoneValido(tel)) return msg('faz-msg',MSG_TEL_INVALIDO);
+  if(($('f-uf').value||'').trim().length<2) return msg('faz-msg','Escreva o estado, com 2 letras (ex: MS).');
   const area=lerArea('f-area');
   if(!area.ok) return msg('faz-msg',MSG_AREA_INVALIDA);
   const btn=$('btn-criar-faz');
@@ -2898,6 +2914,21 @@ function renderBoasVindas(){
     : 'Você tem 30 dias grátis.';
   renderInstalarBoasVindas();
   screen('scr-boasvindas');
+}
+// "Quero ajuda" (20/12/2026): põe a equipe do Certo Agro como suporte da fazenda
+// (RPC pedir_ajuda, só o dono) e abre o WhatsApp com quem é e qual fazenda.
+async function pedirAjuda(btn){
+  if(!FAZENDA?.id || ehEquipe() || FAZENDA.__suporte) return;
+  const rotulo=btn?btn.textContent:'';
+  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.innerHTML='<span class="spin"></span>'; }
+  const {error}=await db.rpc('pedir_ajuda',{p_fazenda:FAZENDA.id});
+  if(btn){ btn.disabled=false; btn.textContent=rotulo; }
+  if(error){ pwaToast('Não deu certo agora. Tente de novo em instantes.'); return; }
+  const {data:{user}}=await db.auth.getUser();
+  const nome=user?.user_metadata?.full_name||user?.user_metadata?.name||'';
+  const txt=`Oi! Quero ajuda para montar meu lote no Certo Agro 🐂\nFazenda: ${FAZENDA.nome}${FAZENDA.estado?' ('+FAZENDA.estado+')':''}\n${nome?'Nome: '+nome+'\n':''}E-mail: ${user?.email||''}`;
+  // location e não window.open: depois do await o Safari bloqueia janela nova.
+  location.href='https://wa.me/'+WHATSAPP_SUPORTE+'?text='+encodeURIComponent(txt);
 }
 function fecharBoasVindas(){
   renderSeletorFazenda();
@@ -3360,6 +3391,7 @@ function adminTabsHtml(){
     <button class="${ADMIN_SUBTAB==='clientes'?'on':''}" onclick="setAdminSubtab('clientes')">Clientes</button>
     <button class="${ADMIN_SUBTAB==='leads'?'on':''}" onclick="setAdminSubtab('leads')">Leads</button>
     <button class="${ADMIN_SUBTAB==='ativacao'?'on':''}" onclick="setAdminSubtab('ativacao')">Ativação</button>
+    <button class="${ADMIN_SUBTAB==='ajuda'?'on':''}" onclick="setAdminSubtab('ajuda')">Pedidos de ajuda</button>
   </div>`;
 }
 function setAdminSubtab(t){ ADMIN_SUBTAB=t; renderAdmin(); }
@@ -3380,10 +3412,33 @@ const LEAD_ESTAGIO_EDITAVEL=['novo','em_atendimento','triado','perdido','descart
 let ADMIN_LEADS_FILTROS={estagio:'',rota:'',busca:'',aguardando:false};
 let ADMIN_LEADS_CACHE=[];
 
+// Quem tocou em "Quero ajuda" (RPC admin_pedidos_ajuda). As 2 metas de cada um:
+// 1º lote completo (lote + pesagem + custo) e app instalado no celular do dono.
+async function renderAdminPedidosAjuda(){
+  const body=$('app-body'); body.innerHTML=adminTabsHtml()+'<p class="mut center" style="padding:30px">Carregando…</p>';
+  const {data,error}=await db.rpc('admin_pedidos_ajuda');
+  if(error){ body.innerHTML=adminTabsHtml()+`<div class="msg err">${esc(error.message)}</div>`; return; }
+  const lista=data||[];
+  const ok=b=>b?'✅':'❌';
+  let html=adminTabsHtml()+`<div class="nome" style="font-size:20px;margin:10px 0 4px">Pedidos de ajuda</div>
+    <p class="mut" style="margin-bottom:14px">Quem pediu para a equipe montar o rebanho. A fazenda aparece no seu seletor de fazendas.</p>`;
+  if(!lista.length) html+='<div class="card center"><p class="mut">Ninguém pediu ajuda ainda.</p></div>';
+  for(const p of lista){
+    const tel=String(p.telefone||'').replace(/\D/g,'');
+    html+=`<div class="card" style="margin-bottom:10px">
+      <div class="nome">${esc(p.fazenda)}${p.estado?' · '+esc(p.estado):''}</div>
+      <p class="mut" style="margin:4px 0 8px">${esc(p.dono||'')} · ${esc(p.email||'')}${tel?` · <a href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</p>
+      <p style="margin:0">Pediu em ${fmtDataHora(p.pedido_em)} · ${p.dias_teste!=null?`${p.dias_teste} dias de teste`:esc(p.status||'')}</p>
+      <p style="margin:6px 0 0">${ok(p.lote_completo)} 1º lote completo &nbsp; ${ok(p.app_instalado)} app no celular</p>
+    </div>`;
+  }
+  body.innerHTML=html;
+}
 async function renderAdmin(){
   setNav('admin');
   if(ADMIN_SUBTAB==='leads') return renderAdminLeads();
   if(ADMIN_SUBTAB==='ativacao') return renderAdminAtivacao();
+  if(ADMIN_SUBTAB==='ajuda') return renderAdminPedidosAjuda();
   const body=$('app-body'); body.innerHTML=adminTabsHtml()+'<p class="mut center" style="padding:30px">Carregando…</p>';
   const [{data:clientes,error},{data:planos},{data:pendentes}]=await Promise.all([
     db.rpc('admin_dashboard_clientes'),
@@ -6418,11 +6473,12 @@ function dataLocalISO(){
 function registrarAcesso(){
   try{
     if(!FAZENDA?.id || !navigator.onLine) return;
-    const k=`ca:acesso:v1:${APP_BASE}:${USUARIO_ID||''}:${FAZENDA.id}`;
+    const inst=ambienteInstalar()==='instalado';
+    const k=`ca:acesso:v1:${APP_BASE}:${USUARIO_ID||''}:${FAZENDA.id}${inst?':i':''}`;
     const dia=dataLocalISO();
     if(lsGet(k)===dia) return;
     lsSet(k,dia);
-    registrarEvento('acesso');
+    registrarEvento('acesso', inst?{instalado:true}:undefined);
     if(telaAtualId()==='scr-chegada') registrarToque('chegada_vista');
   }catch(e){}
 }
@@ -6828,6 +6884,8 @@ function renderAjuda(){
       <a href="https://wa.me/${WHATSAPP_SUPORTE}?text=${encodeURIComponent('Oi! Preciso de ajuda no Certo Agro 🐂')}" target="_blank" rel="noopener" style="text-decoration:none">
         <button class="btn sec">💬 Falar com a gente no WhatsApp</button>
       </a>
+      ${FAZENDA && !ehEquipe() && !FAZENDA.__suporte ? `<p class="mut" style="margin:14px 0 8px">Quer que a equipe do Certo Agro monte o seu lote e te ensine? Um toque e a gente entra na sua fazenda. Você pode tirar quando quiser, em Minha conta.</p>
+      <button class="btn" onclick="pedirAjuda(this)">Quero ajuda da equipe</button>` : ''}
     </div>`;
   desenharChat();
   $('chat-in').focus();
