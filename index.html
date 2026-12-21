@@ -3050,7 +3050,7 @@ async function renderConta(){
       <label for="c-area">Área em hectares (se quiser)</label><input id="c-area" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex: 500" value="${esc(areaParaCampo(f.area_ha))}" />
       ${extra?'':`<label for="c-tel">WhatsApp</label><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(81) 99999-9999" value="${esc(f.telefone||'')}" oninput="mascaraTel(this);telAoVivo('c-tel','conta-msg')" onblur="telAoSair('c-tel','conta-msg')" />
       <div class="mut" style="font-size:12px;margin-top:2px">É por aqui que a gente fala com você. Com o DDD, do jeito que você escreve.</div>
-      <label class="eq-check" style="margin-top:8px"><input type="checkbox" id="c-aviso-whats" ${avisoWhatsLigado()?'checked':''}> Receber no WhatsApp, todo dia, o preço da @ e quanto valem meus lotes</label>`}
+`}
       <div id="conta-msg"></div>
       <button class="btn" style="margin-top:16px" onclick="salvarConta()" ${MODO_LEITURA?'disabled':''}>Salvar alterações</button>
     </div>
@@ -6073,6 +6073,8 @@ function avisoWhatsLigado(){
 }
 const chaveAvisoAgoraNao = () => 'certo_aviso_whats_agora_nao_'+(FAZENDA?.id||'');
 function deveConvidarWhats(){
+  // 20/12/2026: o aviso diário no WhatsApp não vai acontecer (decisão dela); o convite sai do lote e de Minha conta.
+  return false;
   if(!FAZENDA || ehEquipe() || MODO_LEITURA || FAZENDA.arquivada_em) return false;
   if(avisoWhatsLigado()) return false;
   // "Agora não" vale por 30 dias neste aparelho; depois o convite volta no próximo lote.
